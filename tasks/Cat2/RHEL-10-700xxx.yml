@@ -248,10 +248,6 @@
 - name: "MEDIUM | RHEL-10-700120 | PATCH | RHEL 10 must mount /boot with the nodev option."
   when:
     - rhel10stig_700120
-    - item.mount == '/boot'
-    - "'nodev' not in item.options"
-  notify:
-    - Reboot required
   tags:
     - RHEL-10-700120
     - CAT2
@@ -260,15 +256,16 @@
     - SV-281232r1166648_rule
     - V-281232
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /boot
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nodev"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
-  loop_control:
-    label: "{{ item.device }}"
+  block:
+    - name: Persist the nodev restriction on the boot filesystem
+      when: item.mount == '/boot'
+      ansible.builtin.include_tasks:
+        file: ../boot_mount_options.yml
+      vars:
+        rhel10stig_boot_mount_option: nodev
+      loop: "{{ ansible_facts.mounts }}"
+      loop_control:
+        label: "{{ item.device }}"
 
 - name: "MEDIUM | RHEL-10-700135 | PATCH | RHEL 10 must mount /dev/shm with the nodev option."
   when:
@@ -345,8 +342,6 @@
 - name: "MEDIUM | RHEL-10-700125 | PATCH | RHEL 10 must prevent files with the setuid and setgid bit set from being executed on the /boot directory. | BIOS based OS"
   when:
     - rhel10stig_700125
-    - item.mount == '/boot'
-    - "'nosuid' not in item.options"
   tags:
     - RHEL-10-700125
     - CAT2
@@ -355,16 +350,16 @@
     - SV-281233r1166651_rule
     - V-281233
     - NIST800-53R4_CM-7
-  notify: Reboot required
-  ansible.posix.mount:
-    path: '/boot'
-    src: "UUID={{ item.uuid }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }}{% if rhel10stig_700125 %},nodev{% endif %},nosuid"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
-  loop_control:
-    label: "{{ item.device }}"
+  block:
+    - name: Persist the nosuid restriction on the boot filesystem
+      when: item.mount == '/boot'
+      ansible.builtin.include_tasks:
+        file: ../boot_mount_options.yml
+      vars:
+        rhel10stig_boot_mount_option: nosuid
+      loop: "{{ ansible_facts.mounts }}"
+      loop_control:
+        label: "{{ item.device }}"
 
 - name: "MEDIUM | RHEL-10-700130 | PATCH | RHEL 10 must prevent files with the setuid and setgid bit set from being executed on the /boot/efi directory. | UEFI based OS"
   when:
