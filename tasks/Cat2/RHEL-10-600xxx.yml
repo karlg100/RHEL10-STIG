@@ -1186,9 +1186,8 @@
     - privilege_escalation
   ansible.builtin.lineinfile:
     path: /etc/pam.d/sudo
-    regexp: ^(.*)pam_succeed_if(.*)
-    line: \1\2
-    backrefs: true
+    regexp: ^\s*auth\s+sufficient\s+pam_succeed_if\.so\s+uid\s*=\s*0(?:\s+.*)?$
+    state: absent
 
 - name: "MEDIUM | RHEL-10-600520 | PATCH | RHEL 10 must restrict privilege elevation to authorized personnel."
   when: rhel10stig_600520
