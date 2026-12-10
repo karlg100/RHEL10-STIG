@@ -900,21 +900,19 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700520 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow Kerberos authentication. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700520 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow Kerberos authentication. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)KerberosAuthentication
         replace: '#\1'
-      failed_when: discovered_kerberosauth_exists.rc not in [0, 257]
       register: discovered_kerberosauth_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700520 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow Kerberos authentication. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700520 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow Kerberos authentication. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*KerberosAuthentication\s*(yes|no|true|false)
-        line: "KerberosAuthentication {{ rhel10stig_sshd_config_kerbauth }}"
+        line: KerberosAuthentication {{ rhel10stig_sshd_config_kerbauth }}
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700530 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow rhosts authentication."
@@ -932,21 +930,19 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700530 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow rhosts authentication. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700530 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow rhosts authentication. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(IgnoreRhosts.*)
         replace: '#\2'
-      failed_when: discovered_ignorerhosts_exists.rc not in [0, 257]
       register: discovered_ignorerhosts_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700530 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow rhosts authentication. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700530 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow rhosts authentication. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#?)\s*IgnoreRhosts\s*(no|false)
-        line: "IgnoreRhosts {{ rhel10stig_sshd_config_ignorerhosts }}"
+        line: IgnoreRhosts {{ rhel10stig_sshd_config_ignorerhosts }}
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700540 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow known hosts authentication."
@@ -964,23 +960,21 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700540 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow known hosts authentication. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700540 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow known hosts authentication. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item.path }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(IgnoreUserKnownHosts.*)
         replace: '#\2'
-      failed_when: discovered_knownhosts_exists.rc not in [0, 257]
       register: discovered_knownhosts_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700540 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow known hosts authentication. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700540 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon does not allow known hosts authentication. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#)\s*IgnoreUserKnownHosts\s*(yes|no|true|false)
-        line: "IgnoreUserKnownHosts {{ rhel10stig_sshd_config_ignoreknownhosts }}"
+        line: IgnoreUserKnownHosts {{ rhel10stig_sshd_config_ignoreknownhosts }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700550 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon disables remote X connections for interactive users."
@@ -998,23 +992,21 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700550 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon disables remote X connections for interactive users. | Remove"
+    - name: MEDIUM | RHEL-10-700550 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon disables remote X connections for interactive users. | Remove
       when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item.path }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(X11Forwarding.*)
         replace: '#\2'
-      failed_when: discovered_x11forward_exists.rc not in [0, 257]
       register: discovered_x11forward_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700550 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon disables remote X connections for interactive users. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700550 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon disables remote X connections for interactive users. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#?)\s*X11forwarding\s*(yes|true)
-        line: "X11forwarding {{ rhel10stig_sshd_config_x11forward }}"
+        line: X11forwarding {{ rhel10stig_sshd_config_x11forward }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700560 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon performs strict mode checking of home directory configuration files."
@@ -1032,23 +1024,23 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700560 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon performs strict mode checking of home directory configuration files. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700560 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon performs strict mode checking of home directory configuration files. |
+        Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item.path }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(StrictModes.*)
         replace: '#\2'
-      failed_when: discovered_strictmode_exists.rc not in [0, 257]
       register: discovered_strictmode_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700560 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon performs strict mode checking of home directory configuration files. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700560 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon performs strict mode checking of home directory configuration files. |
+        Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*StrictModes\s*(yes|no|true|false)
-        line: "StrictModes {{ rhel10stig_sshd_config_strictmodes }}"
+        line: StrictModes {{ rhel10stig_sshd_config_strictmodes }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700570 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon displays the date and time of the last successful account login upon an SSH login."
@@ -1066,23 +1058,23 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700570 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon displays the date and time of the last successful account login upon an SSH login. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700570 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon displays the date and time of the last successful account login upon an
+        SSH login. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(PrintLastLog.*)
         replace: '#\2'
-      failed_when: discovered_printlastlog_exists.rc not in [0, 257]
       register: discovered_printlastlog_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700570 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon displays the date and time of the last successful account login upon an SSH login. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700570 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon displays the date and time of the last successful account login upon an
+        SSH login. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*PrintLastLog\s*(yes|no|true|false)
-        line: "PrintLastLog {{ rhel10stig_sshd_config_lastlog }}"
+        line: PrintLastLog {{ rhel10stig_sshd_config_lastlog }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700580 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon prevents remote hosts from connecting to the proxy display."
@@ -1100,23 +1092,21 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700580 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon prevents remote hosts from connecting to the proxy display. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700580 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon prevents remote hosts from connecting to the proxy display. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(X11UseLocalhost.*)
         replace: '#\2'
-      failed_when: discovered_x11localhost_exists.rc not in [0, 257]
       register: discovered_x11localhost_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700580 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon prevents remote hosts from connecting to the proxy display. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700580 | PATCH | RHEL 10 must be configured so that the Secure Shell (SSH) daemon prevents remote hosts from connecting to the proxy display. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*X11UseLocalhost\s*(yes|no|true|false)
-        line: "X11UseLocalhost {{ rhel10stig_sshd_config_x11uselocal }}"
+        line: X11UseLocalhost {{ rhel10stig_sshd_config_x11uselocal }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700590 | PATCH | RHEL 10 must be configured so that Secure Shell (SSH) server configuration files' permissions are not modified."
@@ -1154,21 +1144,19 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700600 | PATCH | RHEL 10 must be configured so that SSHD accepts public key authentication. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700600 | PATCH | RHEL 10 must be configured so that SSHD accepts public key authentication. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(PubkeyAuthentication.*)
         replace: '#\2'
-      failed_when: discovered_pubkey_exists.rc not in [0, 257]
       register: discovered_pubkey_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700600 | PATCH | RHEL 10 must be configured so that SSHD accepts public key authentication. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700600 | PATCH | RHEL 10 must be configured so that SSHD accepts public key authentication. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*PubkeyAuthentication\s*(yes|no|true|false)
-        line: "PubkeyAuthentication {{ rhel10stig_sshd_config_pubkeyauth }}"
+        line: PubkeyAuthentication {{ rhel10stig_sshd_config_pubkeyauth }}
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700610 | PATCH | RHEL 10 must be configured so that SSHD does not allow blank passwords."
@@ -1204,24 +1192,19 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700620 | PATCH | RHEL 10 must not permit direct logins to the root account using remote access via Secure Shell (SSH). | Remove existing"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700620 | PATCH | RHEL 10 must not permit direct logins to the root account using remote access via Secure Shell (SSH). | Remove existing
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(PermitRootLogin.*)
         replace: '#\2'
-      failed_when: discovered_rootlogin_exists.rc not in [0, 257]
       register: discovered_rootlogin_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    # The regexp matches the keyword and any value. Enumerating (yes|no|true|false) missed
-    # prohibit-password, so lineinfile appended a duplicate directive instead of
-    # correcting the existing one.
-    - name: "MEDIUM | RHEL-10-700620 | PATCH | RHEL 10 must not permit direct logins to the root account using remote access via Secure Shell (SSH). | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700620 | PATCH | RHEL 10 must not permit direct logins to the root account using remote access via Secure Shell (SSH). | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#?)\s*PermitRootLogin\b
-        line: "PermitRootLogin {{ rhel10stig_sshd_config_permitroot }}"
+        line: PermitRootLogin {{ rhel10stig_sshd_config_permitroot }}
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700630 | PATCH | RHEL 10 must not allow a noncertificate trusted host Secure Shell (SSH) login to the system."
@@ -1239,23 +1222,21 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700630 | PATCH | RHEL 10 must not allow a noncertificate trusted host Secure Shell (SSH) login to the system. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700630 | PATCH | RHEL 10 must not allow a noncertificate trusted host Secure Shell (SSH) login to the system. | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(HostbasedAuthentication.*)
         replace: '#\2'
-      failed_when: discovered_hostbasedauth_exists.rc not in [0, 257]
       register: discovered_hostbasedauth_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700630 | PATCH | RHEL 10 must not allow a noncertificate trusted host Secure Shell (SSH) login to the system. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700630 | PATCH | RHEL 10 must not allow a noncertificate trusted host Secure Shell (SSH) login to the system. | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*HostbasedAuthentication\s*(yes|no|true|false)
-        line: "HostbasedAuthentication {{ rhel10stig_sshd_config_hostauth }}"
+        line: HostbasedAuthentication {{ rhel10stig_sshd_config_hostauth }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700660 | PATCH | RHEL 10 must be configured so that all network connections associated with Secure Shell (SSH) traffic terminate after becoming unresponsive."
@@ -1275,24 +1256,23 @@
     - ssh
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700660 | PATCH | RHEL 10 must be configured so that all network connections associated with Secure Shell (SSH) traffic terminate after becoming unresponsive. | Remove"
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700660 | PATCH | RHEL 10 must be configured so that all network connections associated with Secure Shell (SSH) traffic terminate after becoming unresponsive.
+        | Remove
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item }}"
+        path: '{{ item.path }}'
         regexp: (?i)^(#?)\s*(ClientAliveCountMax.*)
         replace: '#\2'
-      failed_when: discovered_alivecount_exists.rc not in [0, 257]
       register: discovered_alivecount_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700660 | PATCH | RHEL 10 must be configured so that all network connections associated with Secure Shell (SSH) traffic terminate after becoming unresponsive. | Exists"
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700660 | PATCH | RHEL 10 must be configured so that all network connections associated with Secure Shell (SSH) traffic terminate after becoming unresponsive.
+        | Exists
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^(#|)\s*ClientAliveCountMax\s\d*
-        line: "ClientAliveCountMax {{ rhel10stig_sshd_config_clientalivecountmax
-          }}"
+        line: ClientAliveCountMax {{ rhel10stig_sshd_config_clientalivecountmax }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
         validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700670 | PATCH | RHEL 10 must forward mail from postmaster to the root account using a postfix alias."
@@ -1824,23 +1804,21 @@
     - NIST800-53R4_CM-6
   notify: Restart sshd service
   block:
-    - name: "MEDIUM | RHEL-10-700930 | PATCH | RHEL 10 must be configured with a timeout interval for the Secure Shell (SSH) daemon."
-      when: "item.path != rhel10stig_sshd_config_file"
+    - name: MEDIUM | RHEL-10-700930 | PATCH | RHEL 10 must be configured with a timeout interval for the Secure Shell (SSH) daemon.
+      when: item.path != rhel10stig_sshd_config_file
       ansible.builtin.replace:
-        path: "{{ item.path }}"
+        path: '{{ item.path }}'
         regexp: (?i)^ClientAliveInterval\s*([1-9]|[1-5][0-9]{1,2}|600)
         replace: '#ClientAliveInterval \1'
-      failed_when: discovered_clientaliveinterval_exists.rc not in [0, 257]
       register: discovered_clientaliveinterval_exists
-      loop: "{{ prelim_sshd_config_files.files }}"
-
-    - name: "MEDIUM | RHEL-10-700930 | PATCH | RHEL 10 must be configured with a timeout interval for the Secure Shell (SSH) daemon."
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: MEDIUM | RHEL-10-700930 | PATCH | RHEL 10 must be configured with a timeout interval for the Secure Shell (SSH) daemon.
       ansible.builtin.lineinfile:
-        path: "{{ rhel10stig_sshd_config_file }}"
+        path: '{{ rhel10stig_sshd_config_file }}'
         regexp: (?i)^ClientAliveInterval\s*([1-9]|[1-5][0-9]{1,2}|600)
         line: ClientAliveInterval {{ rhel10stig_sshd_config_clientaliveinterval }}
         create: true
-        mode: 'go-rwx'
+        mode: go-rwx
 
 - name: "MEDIUM | RHEL-10-700940 | PATCH | RHEL 10 must not default to the graphical display manager unless approved."
   when:
