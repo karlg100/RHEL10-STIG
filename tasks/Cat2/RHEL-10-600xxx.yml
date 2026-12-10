@@ -1548,12 +1548,47 @@
     - V-281217
     - NIST800-53R4_IA-7
     - pam
-  ansible.builtin.lineinfile:
-    path: /etc/pam.d/password-auth
-    regexp: '^(password\s+)(required|requisite|sufficient)(\s+pam_pwquality.so.*)\ssha512\d(.*)'
-    line: '\1required\3 sha512"\4'
-    insertafter: '^password'
-    backrefs: true
+  block:
+    - name: Read current PAM unix password controls
+      ansible.builtin.slurp:
+        src: /etc/pam.d/password-auth
+      register: discovered_pam_unix_stack
+    - name: Extract existing PAM unix control fields
+      ansible.builtin.set_fact:
+        discovered_pam_unix_controls: '{{ discovered_pam_unix_stack.content | b64decode | regex_findall(''(?m)^[ \t]*password[ \t]+(\[[^\]\n]+\]|\S+)[ \t]+pam_unix[.]so(?=[ \t]|$)'')
+          | unique }}'
+    - name: Remove competing password hash algorithms
+      community.general.pamd:
+        name: password-auth
+        type: password
+        control: '{{ item }}'
+        module_path: pam_unix.so
+        state: args_absent
+        module_arguments:
+          - yescrypt
+          - sha256
+          - md5
+          - bigcrypt
+          - blowfish
+          - gost_yescrypt
+      loop: '{{ discovered_pam_unix_controls }}'
+    - name: Enable SHA-512 while preserving the PAM control and other arguments
+      community.general.pamd:
+        name: password-auth
+        type: password
+        control: '{{ item }}'
+        module_path: pam_unix.so
+        state: args_present
+        module_arguments:
+          - sha512
+      loop: '{{ discovered_pam_unix_controls }}'
+    - name: Insert a missing pam_unix password entry before the terminal deny
+      when: discovered_pam_unix_controls | length == 0
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/password-auth
+        line: password sufficient pam_unix.so sha512 shadow use_authtok
+        insertbefore: ^[ \t]*password[ \t]+\S+[ \t]+pam_deny\.so
+        firstmatch: true
 
 - name: "MEDIUM | RHEL-10-600700 | PATCH | RHEL 10 must be configured to use a sufficient number of hashing rounds for the shadow password suite."
   when:
@@ -1596,12 +1631,47 @@
     - NIST800-53R4_IA-7
     - fips
     - users
-  ansible.builtin.lineinfile:
-    path: /etc/pam.d/system-auth
-    regexp: '^(password\s+)(required|requisite|sufficient)(\s+pam_unix.so.*)sha512(.*)'
-    line: '\1\2\3 sha512\4'
-    insertafter: '^password'
-    backrefs: true
+  block:
+    - name: Read current PAM unix password controls
+      ansible.builtin.slurp:
+        src: /etc/pam.d/system-auth
+      register: discovered_pam_unix_stack
+    - name: Extract existing PAM unix control fields
+      ansible.builtin.set_fact:
+        discovered_pam_unix_controls: '{{ discovered_pam_unix_stack.content | b64decode | regex_findall(''(?m)^[ \t]*password[ \t]+(\[[^\]\n]+\]|\S+)[ \t]+pam_unix[.]so(?=[ \t]|$)'')
+          | unique }}'
+    - name: Remove competing password hash algorithms
+      community.general.pamd:
+        name: system-auth
+        type: password
+        control: '{{ item }}'
+        module_path: pam_unix.so
+        state: args_absent
+        module_arguments:
+          - yescrypt
+          - sha256
+          - md5
+          - bigcrypt
+          - blowfish
+          - gost_yescrypt
+      loop: '{{ discovered_pam_unix_controls }}'
+    - name: Enable SHA-512 while preserving the PAM control and other arguments
+      community.general.pamd:
+        name: system-auth
+        type: password
+        control: '{{ item }}'
+        module_path: pam_unix.so
+        state: args_present
+        module_arguments:
+          - sha512
+      loop: '{{ discovered_pam_unix_controls }}'
+    - name: Insert a missing pam_unix password entry before the terminal deny
+      when: discovered_pam_unix_controls | length == 0
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/system-auth
+        line: password sufficient pam_unix.so sha512 shadow use_authtok
+        insertbefore: ^[ \t]*password[ \t]+\S+[ \t]+pam_deny\.so
+        firstmatch: true
 
 - name: "MEDIUM | RHEL-10-600720 | PATCH | RHEL 10 must be configured so that password-auth uses a sufficient number of hashing rounds."
   when:
