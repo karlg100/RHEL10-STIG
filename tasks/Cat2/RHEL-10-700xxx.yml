@@ -1316,9 +1316,7 @@
     create: true
 
 - name: "MEDIUM | RHEL-10-700680 | PATCH | RHEL 10 must not have a shosts.equiv file on the system."
-  when:
-    - rhel10stig_700680
-    - "'bind' in ansible_facts['packages']"
+  when: rhel10stig_700680
   tags:
     - RHEL-10-700680
     - CAT2
@@ -1327,12 +1325,44 @@
     - SV-281271r1197244_rule
     - V-281271
     - NIST800-53R4_SC-8
-    - bind
-    - encryption
-  ansible.builtin.lineinfile:
-    path: /etc/named.conf
-    regexp: ^(#|)\s*include "/etc/crypto-policies/back-ends/bind.config"
-    line: 'include "/etc/crypto-policies/back-ends/bind.config";'
+    - ssh
+  block:
+    - name: RHEL-10-700680 | Enumerate local filesystems
+      ansible.builtin.command:
+        argv:
+          - df
+          - --local
+          - --output=target
+      register: discovered_local_filesystems
+      changed_when: false
+      check_mode: false
+    - name: RHEL-10-700680 | Find matching entries
+      ansible.builtin.command:
+        argv:
+          - find
+          - '{{ item }}'
+          - -xdev
+          - (
+          - -type
+          - f
+          - -o
+          - -type
+          - l
+          - )
+          - -name
+          - shosts.equiv
+          - -print0
+      loop: '{{ discovered_local_filesystems.stdout_lines[1:] | unique }}'
+      register: discovered_local_entries
+      changed_when: false
+      check_mode: false
+    - name: RHEL-10-700680 | Apply remediation
+      ansible.builtin.file:
+        path: '{{ item }}'
+        state: absent
+        follow: false
+      # Split NUL-delimited output so filenames containing newlines remain intact.
+      loop: '{{ discovered_local_entries.results | map(attribute=''stdout'') | join('''') | split(''AA=='' | b64decode) | reject(''equalto'', '''') | unique }}'
 
 - name: "MEDIUM | RHEL-10-700690 | PATCH | RHEL 10 must not have any .shosts files on the system."
   when: rhel10stig_700690
@@ -1344,9 +1374,44 @@
     - SV-281272r1166768_rule
     - V-281272
     - NIST800-53R4_CM-6
-  ansible.builtin.package:
-    name: quagga
-    state: absent
+    - ssh
+  block:
+    - name: RHEL-10-700690 | Enumerate local filesystems
+      ansible.builtin.command:
+        argv:
+          - df
+          - --local
+          - --output=target
+      register: discovered_local_filesystems
+      changed_when: false
+      check_mode: false
+    - name: RHEL-10-700690 | Find matching entries
+      ansible.builtin.command:
+        argv:
+          - find
+          - '{{ item }}'
+          - -xdev
+          - (
+          - -type
+          - f
+          - -o
+          - -type
+          - l
+          - )
+          - -name
+          - .shosts
+          - -print0
+      loop: '{{ discovered_local_filesystems.stdout_lines[1:] | unique }}'
+      register: discovered_local_entries
+      changed_when: false
+      check_mode: false
+    - name: RHEL-10-700690 | Apply remediation
+      ansible.builtin.file:
+        path: '{{ item }}'
+        state: absent
+        follow: false
+      # Split NUL-delimited output so filenames containing newlines remain intact.
+      loop: '{{ discovered_local_entries.results | map(attribute=''stdout'') | join('''') | split(''AA=='' | b64decode) | reject(''equalto'', '''') | unique }}'
 
 - name: "MEDIUM | RHEL-10-700700 | PATCH | RHEL 10 must prevent a user from overriding the disabling of the graphical user interface automount function."
   when:
