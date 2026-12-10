@@ -162,7 +162,7 @@
   listen: Build aide
 
 - name: AIDE - Warning if checks fail
-  when: discovered_aidedb_check.rc != 0
+  when: discovered_aidedb_check.rc | default(0) != 0
   ansible.builtin.import_tasks:
     file: warning_facts.yml
   vars:

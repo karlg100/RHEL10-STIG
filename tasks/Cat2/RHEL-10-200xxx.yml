@@ -762,10 +762,23 @@
     - V-280977
     - NIST800-53R4_SI-6
     - aide
-  notify: Build aide
-  ansible.builtin.package:
-    name: aide
-    state: present
+  block:
+    - name: "MEDIUM | RHEL-10-200630 | PATCH | Ensure AIDE is installed"
+      ansible.builtin.package:
+        name: aide
+        state: present
+
+    - name: "MEDIUM | RHEL-10-200630 | AUDIT | Inspect the AIDE database"
+      ansible.builtin.stat:
+        path: "{{ rhel10stig_aide_db_file }}"
+      register: discovered_aide_database
+
+    - name: "MEDIUM | RHEL-10-200630 | PATCH | Schedule missing AIDE database initialization"
+      when: not discovered_aide_database.stat.exists
+      ansible.builtin.debug:
+        msg: Initialize the missing AIDE database after configuration tasks complete
+      changed_when: true
+      notify: Build aide
 
 - name: "MEDIUM | RHEL-10-200632 | PATCH | RHEL 10 must use a file integrity tool that is configured to use FIPS 140-3-approved cryptographic hashes for validating file contents and directories."
   when:
