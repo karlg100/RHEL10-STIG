@@ -1,0 +1,57 @@
+---
+# Read persistent state for each selected control: live facts do not include
+# options written by an earlier state: present task before the deferred remount.
+- name: Read persistent shm mount configuration
+  ansible.builtin.slurp:
+    src: /etc/fstab
+  register: rhel10stig_shm_fstab
+
+- name: Identify the persistent shm mount entry
+  ansible.builtin.set_fact:
+    rhel10stig_shm_fstab_entries: >-
+      {{ rhel10stig_shm_fstab.content | b64decode |
+         regex_findall('(?m)^[\t ]*[^#\s]\S*[\t ]+/dev/shm(?:[\t ]+[^\n]*)?$') }}
+    rhel10stig_shm_fstab_fields: >-
+      {{ rhel10stig_shm_fstab.content | b64decode |
+         regex_findall('(?m)^([\t ]*[^#\s]\S*[\t ]+/dev/shm[\t ]+[^#\s]\S*[\t ]+)([^#\s]\S*)([^\n]*)$') }}
+
+- name: Require an unambiguous persistent shm mount entry
+  ansible.builtin.assert:
+    that:
+      - rhel10stig_shm_fstab_entries | length <= 1
+      - rhel10stig_shm_fstab_entries | length == rhel10stig_shm_fstab_fields | length
+    fail_msg: The /dev/shm fstab entry must be unique and contain source, target, filesystem type and options.
+    quiet: true
+
+- name: Preserve saved shm options while adding the selected restriction
+  vars:
+    rhel10stig_shm_saved_options: >-
+      {{ rhel10stig_shm_fstab_fields[0][1].split(',')
+          if rhel10stig_shm_fstab_fields | length else item.options.split(',') }}
+  ansible.builtin.set_fact:
+    rhel10stig_shm_mount_options: >-
+      {{ ((rhel10stig_shm_saved_options |
+            reject('equalto', rhel10stig_shm_mount_option | regex_replace('^no', '')) | list) +
+           ([] if rhel10stig_shm_saved_options | select('equalto', rhel10stig_shm_mount_option) | list | length > 0 else [rhel10stig_shm_mount_option])) | join(',') }}
+
+- name: Update only the saved shm mount options
+  when: rhel10stig_shm_fstab_fields | length == 1
+  ansible.builtin.lineinfile:
+    path: /etc/fstab
+    regexp: '^[\t ]*[^#\s]\S*[\t ]+/dev/shm[\t ]+[^#\s]\S*[\t ]+[^#\s]\S*[^\n]*$'
+    line: "{{ rhel10stig_shm_fstab_fields[0][0] }}{{ rhel10stig_shm_mount_options }}{{ rhel10stig_shm_fstab_fields[0][2] }}"
+  notify:
+    - Systemd daemon reload
+    - Remount dev_shm
+
+- name: Add a persistent entry for a separately mounted shm filesystem
+  when: rhel10stig_shm_fstab_fields | length == 0
+  ansible.posix.mount:
+    path: /dev/shm
+    src: "{{ 'UUID=' + item.uuid if item.uuid | default('', true) | length else item.device }}"
+    fstype: "{{ item.fstype }}"
+    opts: "{{ rhel10stig_shm_mount_options }}"
+    state: present
+  notify:
+    - Systemd daemon reload
+    - Remount dev_shm

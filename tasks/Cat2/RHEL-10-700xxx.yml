@@ -274,10 +274,6 @@
   when:
     - rhel10stig_700135
     - item.mount == '/dev/shm'
-    - "'nodev' not in item.options"
-  notify:
-    - Systemd daemon reload
-    - Remount dev_shm
   tags:
     - RHEL-10-700135
     - CAT2
@@ -286,12 +282,12 @@
     - SV-281235r1166657_rule
     - V-281235
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nodev"
-    state: present
+  vars:
+    rhel10stig_shm_mount_option: nodev
+  ansible.builtin.include_tasks:
+    file: shm_mount_options.yml
+    apply:
+      tags: always
   loop: "{{ ansible_facts['mounts'] }}"
   loop_control:
     label: "{{ item.device }}"
@@ -300,10 +296,6 @@
   when:
     - rhel10stig_700140
     - item.mount == '/dev/shm'
-    - "'noexec' not in item.options"
-  notify:
-    - Systemd daemon reload
-    - Remount dev_shm
   tags:
     - RHEL-10-700140
     - CAT2
@@ -312,12 +304,12 @@
     - SV-281236r1166660_rule
     - V-281236
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},noexec"
-    state: present
+  vars:
+    rhel10stig_shm_mount_option: noexec
+  ansible.builtin.include_tasks:
+    file: shm_mount_options.yml
+    apply:
+      tags: always
   loop: "{{ ansible_facts['mounts'] }}"
   loop_control:
     label: "{{ item.device }}"
@@ -395,10 +387,6 @@
   when:
     - rhel10stig_700145
     - item.mount == '/dev/shm'
-    - "'nosuid' not in item.options"
-  notify:
-    - Systemd daemon reload
-    - Remount dev_shm
   tags:
     - RHEL-10-700145
     - CAT2
@@ -407,12 +395,12 @@
     - SV-281237r1166663_rule
     - V-281237
     - NIST800-53R4_CM-7
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nosuid"
-    state: present
+  vars:
+    rhel10stig_shm_mount_option: nosuid
+  ansible.builtin.include_tasks:
+    file: shm_mount_options.yml
+    apply:
+      tags: always
   loop: "{{ ansible_facts['mounts'] }}"
   loop_control:
     label: "{{ item.device }}"
