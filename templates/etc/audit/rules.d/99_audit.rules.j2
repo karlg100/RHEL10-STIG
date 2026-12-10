@@ -273,11 +273,11 @@
 -a always,exit -F arch=b32 -S {{ arch_syscalls|join(',') }} -F auid>=1000 -F auid!=unset -k perm_mod
 -a always,exit -F arch=b64 -S {{ arch_syscalls|join(',') }} -F auid>=1000 -F auid!=unset -k perm_mod
 {% endif %}
-{% if rhel10stig_900100 %}
-# RHEL10-STIG rule 900100
-#-e 2
-{% endif %}
 {% if rhel10stig_500035 %}
 # RHEL10-STIG rule 500035
-#-f 2
+-f 2
+{% endif %}
+{% if rhel10stig_900100 %}
+# RHEL10-STIG rule 900100 - keep immutable mode last
+-e 2
 {% endif %}
