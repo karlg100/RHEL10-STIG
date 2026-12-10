@@ -589,31 +589,43 @@
     - V-281326
     - NIST800-53R4_IA-2
   block:
-    - name: MEDIUM | RHEL-10-701240 | AUDIT | RHEL 10 must, for PKI-based authentication, enforce authorized access to the corresponding private key.
+    - name: Discover account home directories
+      ansible.builtin.getent:
+        database: passwd
+      register: discovered_ssh_user_accounts
+    - name: Find private key files in account SSH directories
       ansible.builtin.find:
-        paths: /home/*/.ssh
-        patterns: .*(!?\..*)
+        paths: '{{ item }}/.ssh'
+        hidden: true
+        file_type: file
+        contains: ^-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----$
+      loop: '{{ discovered_ssh_user_accounts.ansible_facts.getent_passwd.values() | map(''list'') | map(attribute=4) | unique }}'
       register: discovered_private_ssh_keys
-
     - name: MEDIUM | RHEL-10-701240 | AUDIT | RHEL 10 must, for PKI-based authentication, enforce authorized access to the corresponding private key.
-      ansible.builtin.command: ssh-keygen -y -P "" -f {{ item.path }}
+      ansible.builtin.command:
+        argv:
+          - ssh-keygen
+          - -y
+          - -P
+          - ''
+          - -f
+          - '{{ item.path }}'
       changed_when: false
       failed_when: false
-      loop: "{{ discovered_private_ssh_keys.files }}"
+      loop: '{{ discovered_private_ssh_keys.results | map(attribute=''files'') | flatten }}'
       register: discovered_ssh_private_passwd_check
-
+      check_mode: false
     - name: MEDIUM | RHEL-10-701240 | AUDIT | RHEL 10 must, for PKI-based authentication, enforce authorized access to the corresponding private key.
-      when: discovered_ssh_private_passwd_check.stdout is defined
+      when: discovered_ssh_private_passwd_check.results | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0) | list | length > 0 or discovered_private_ssh_keys.results | map(attribute='files') | flatten | rejectattr('mode', 'search', '00$') | list | length > 0
       block:
         - name: MEDIUM | RHEL-10-701240 | AUDIT | RHEL 10 must, for PKI-based authentication, enforce authorized access to the corresponding private key.
           ansible.builtin.debug:
-            msg: "WARNING!! A user Private key found without a password"
-
+            msg: WARNING!! A user private key lacks a passphrase or has unsafe group/other permissions
         - name: MEDIUM | RHEL-10-701240 | AUDIT | RHEL 10, for PKI-based authentication, must enforce authorized access to the corresponding private key.
           ansible.builtin.import_tasks:
             file: warning_facts.yml
           vars:
-            warn_control_id: "MEDIUM | RHEL-10-701240"
+            warn_control_id: MEDIUM | RHEL-10-701240
 
 - name: "MEDIUM | RHEL-10-701250 | PATCH | RHEL 10 must require authentication to access emergency mode."
   when: rhel10stig_701250
