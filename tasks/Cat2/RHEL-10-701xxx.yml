@@ -515,16 +515,28 @@
     - SV-281324r1167122_rule
     - V-281324
     - NIST800-53R4_IA-5
-  community.general.ini_file:
-    path: /etc/sssd/conf.d/stig.conf
-    option: pam_cert_auth
-    section: 'sssd'
-    value: true
-    create: true
-    mode: 'u-x,go-wx'
-    owner: root
-    group: root
   notify: Restart sssd
+
+  block:
+    - name: Remove pam_cert_auth from the invalid sssd section
+      community.general.ini_file:
+        path: /etc/sssd/conf.d/stig.conf
+        section: sssd
+        option: pam_cert_auth
+        state: absent
+        mode: '0600'
+        owner: root
+        group: root
+    - name: Enable smart card authentication in the PAM responder
+      community.general.ini_file:
+        path: /etc/sssd/conf.d/stig.conf
+        option: pam_cert_auth
+        section: pam
+        value: 'true'
+        create: true
+        mode: '0600'
+        owner: root
+        group: root
 
 - name: "MEDIUM | RHEL-10-701230 | PATCH | RHEL 10 must implement certificate status checking for multifactor authentication."
   when:
@@ -743,7 +755,7 @@
     option: offline_credentials_expiration
     section: pam
     value: '1'
-    mode: 'u-x,go-wx'
+    mode: '0600'
     owner: root
     group: root
     create: true
