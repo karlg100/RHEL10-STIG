@@ -1343,36 +1343,34 @@
     - NIST800-53R4_AC-3
     - file_permissions
   block:
-    - name: "MEDIUM | RHEL-10-400285 | AUDIT | RHEL 10 must be configured so that all local files and directories have a valid group owner."
-      ansible.builtin.command: find / -xdev -type f ! -group root
+    - name: RHEL-10-400285 | Enumerate local filesystems
+      ansible.builtin.command:
+        argv:
+          - df
+          - --local
+          - --output=target
+      register: discovered_local_filesystems
       changed_when: false
-      failed_when: discovered_local_files_group_owner.rc not in [ 0, 1 ]
-      register: discovered_local_files_group_owner
-
-    - name: "MEDIUM | RHEL-10-400285 | PATCH | RHEL 10 must be configured so that all local files and directories have a valid group owner."
-      when:
-        - discovered_local_files_group_owner.stdout | length > 0
-        - rhel10stig_disruption_high
+      check_mode: false
+    - name: RHEL-10-400285 | Find matching entries
+      ansible.builtin.command:
+        argv:
+          - find
+          - '{{ item }}'
+          - -xdev
+          - -nogroup
+          - -print0
+      loop: '{{ discovered_local_filesystems.stdout_lines[1:] | unique }}'
+      register: discovered_local_entries
+      changed_when: false
+      check_mode: false
+    - name: RHEL-10-400285 | Apply remediation
       ansible.builtin.file:
-        path: "{{ item }}"
+        path: '{{ item }}'
         group: root
-      loop: "{{ discovered_local_files_group_owner.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-400285 | WARN | RHEL 10 must be configured so that all local files and directories have a valid group owner."
-      when:
-        - discovered_local_files_group_owner.stdout | length > 0
-        - not rhel10stig_disruption_high
-      ansible.builtin.debug:
-        msg: "Warning!! Missing group on items in {{ discovered_local_files_group_owner.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-400285 | WARN | RHEL 10 must be configured so that all local files and directories have a valid group owner."
-      when:
-        - discovered_local_files_group_owner.stdout | length > 0
-        - not rhel10stig_disruption_high
-      ansible.builtin.import_tasks:
-        file: warning_facts.yml
-      vars:
-        warn_control_id: "MEDIUM | RHEL-10-400285"
+        follow: false
+      # Split NUL-delimited output so filenames containing newlines remain intact.
+      loop: '{{ discovered_local_entries.results | map(attribute=''stdout'') | join('''') | split(''AA=='' | b64decode) | reject(''equalto'', '''') | unique }}'
 
 - name: "MEDIUM | RHEL-10-400290 | PATCH | RHEL 10 must be configured so that all local files and directories must have a valid owner."
   when:
