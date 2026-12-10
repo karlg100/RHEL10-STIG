@@ -1884,7 +1884,7 @@
   loop_control:
     label: "{{ item }}"
 
-- name: "MEDIUM | RHEL-10-400500 | PATCH | RHEL 10 must prohibit local initialization files from executing world-writable programs."
+- name: MEDIUM | RHEL-10-400500 | WARN | RHEL 10 must prohibit local initialization files from executing world-writable programs.
   when: rhel10stig_400500
   tags:
     - RHEL-10-400500
@@ -1895,15 +1895,12 @@
     - V-281095
     - NIST800-53R4_CM-7
   block:
-    - name: "MEDIUM | RHEL-10-400500 | PATCH | RHEL 10 must prohibit local initialization files from executing world-writable programs."
-      ansible.builtin.command: find {{ rhel10stig_home_filesystem }} -perm -002 -type f -name ".[^.]*" -exec ls -ld {} \;
-      changed_when: false
-      failed_when: discovered_local_init_files_world_writable.rc not in [ 0, 1 ]
-      register: discovered_local_init_files_world_writable
-
-    - name: "MEDIUM | RHEL-10-400500 | PATCH | RHEL 10 must prohibit local initialization files from executing world-writable programs."
-      when: discovered_local_init_files_world_writable.stdout | length > 0
-      ansible.builtin.file:
-        path: "{{ item }}"
-        mode: 'g-wx,o-rwx'
-      loop: "{{ discovered_local_init_files_world_writable.stdout_lines }}"
+    - name: Report the required initialization-file program review
+      ansible.builtin.debug:
+        msg: 'Manual action required: review programs executed by local user initialization files, resolve their executable paths, and remove world-write permission from those programs.
+          Automated shell analysis is not available for this control.'
+    - name: Record the manual program-permission review
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: MEDIUM | RHEL-10-400500
