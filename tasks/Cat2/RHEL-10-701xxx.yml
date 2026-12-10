@@ -456,7 +456,7 @@
       when:
         - discovered_grubby_noexec.stdout is defined
         - discovered_grubby_noexec.stdout | length > 0
-      ansible.builtin.command: grubby --update-kernel=ALL --args="noexec"
+      ansible.builtin.command: grubby --update-kernel=ALL --remove-args="noexec"
       changed_when: true
 
 - name: "MEDIUM | RHEL-10-701200 | PATCH | RHEL 10 must disable the kdump service."
