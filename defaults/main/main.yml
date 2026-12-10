@@ -368,7 +368,7 @@ rhel10stig_aide_db_new_file: /var/lib/aide/aide.db.new.gz
 rhel10stig_aide_db_file: /var/lib/aide/aide.db.gz
 
 # Scheduled AIDE check, at least weekly. The cron file path depends on the schedule.
-rhel10stig_aide_cron_file: /etc/cron.daily/aide  # NOTE the path may change if not running daily
+rhel10stig_aide_cron_file: /etc/cron.d/aide  # NOTE the path may change if not running daily
 rhel10stig_aide_cron_day: '*'
 rhel10stig_aide_cron_hour: '4'
 rhel10stig_aide_cron_minute: '30'
