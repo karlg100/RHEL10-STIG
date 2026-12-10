@@ -13,13 +13,10 @@
 - name: PRELIM | Gather accounts with empty password fields
   when: rhel10stig_600460
   tags: passwords
-  ansible.builtin.shell: |
-    set -o pipefail
-    cat /etc/shadow | awk -F: '($2 == "" ) {j++;print $1; } END {exit j}'
-  args:
-    executable: "{{ rhel10stig_shell_executable }}"
+  ansible.builtin.command: >-
+    awk -F: '($2 == "") {print $1}' /etc/shadow
   changed_when: false
-  failed_when: discovered_empty_password_accounts.rc not in [ 0, 1 ]
+  check_mode: false
   register: discovered_empty_password_accounts
 
 - name: "MEDIUM | RHEL-10-600000 | PATCH | RHEL 10 must require a boot loader superuser password."
