@@ -1077,28 +1077,26 @@
     - NIST800-53R4_IA-2
     - users
   block:
-    - name: "MEDIUM | RHEL-10-600470 | AUDIT | RHEL 10 must have a unique group ID (GID) for each group in /etc/group."
+    - name: MEDIUM | RHEL-10-600470 | AUDIT | RHEL 10 must have a unique group ID (GID) for each group in /etc/group.
       ansible.builtin.shell: |
         set -o pipefail
-        getent passwd | cut -d: -f1 | sort -n | uniq -d
+        getent group | cut -d: -f3 | sort -n | uniq -d
       args:
-        executable: "{{ rhel10stig_shell_executable }}"
+        executable: '{{ rhel10stig_shell_executable }}'
       changed_when: false
       failed_when: discovered_dup_group_check.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_dup_group_check
-
-    - name: "MEDIUM | RHEL-10-600470 | WARN | RHEL 10 must have a unique group ID (GID) for each group in /etc/group. | Warning"
+    - name: MEDIUM | RHEL-10-600470 | WARN | RHEL 10 must have a unique group ID (GID) for each group in /etc/group. | Warning
       when: discovered_dup_group_check.stdout | length > 0
       ansible.builtin.debug:
-        msg: "Warning!! The following group names are duplicates: {{ discovered_dup_group_check.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-600470 | WARN | RHEL 10 must have a unique group ID (GID) for each group in /etc/group. | Warning count"
+        msg: 'Warning!! The following group IDs are duplicates: {{ discovered_dup_group_check.stdout_lines }}'
+    - name: MEDIUM | RHEL-10-600470 | WARN | RHEL 10 must have a unique group ID (GID) for each group in /etc/group. | Warning count
       when: discovered_dup_group_check.stdout | length > 0
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
-        warn_control_id: 'MEDIUM | RHEL-10-600470'
+        warn_control_id: MEDIUM | RHEL-10-600470
 
 - name: "MEDIUM | RHEL-10-600485 | PATCH | RHEL 10 must ensure the password complexity module in the system-auth file is configured for three or fewer retries."
   when:
