@@ -64,7 +64,6 @@
         mode: 'u-x,go-wx'
         owner: root
         group: root
-        validate: dconf update
       notify: Update dconf
 
 - name: "MEDIUM | RHEL-10-700030 | PATCH | RHEL 10 must prevent a user from overriding the banner-message-enable setting for the graphical user interface."
