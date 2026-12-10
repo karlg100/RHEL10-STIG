@@ -612,36 +612,34 @@
     - login
     - users
   block:
-    - name: "MEDIUM | RHEL-10-600270 | AUDIT | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow. | Capture accts"
-      ansible.builtin.command: "awk -F: '$4 < 1 {printf \"%s %d\\n\", $1, $4}' /etc/shadow"
+    - name: MEDIUM | RHEL-10-600270 | AUDIT | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow. | Capture accts
+      ansible.builtin.command: 'awk -F: ''$4 < 1 {print $1}'' /etc/shadow'
       changed_when: false
       failed_when: discovered_24hr_passwd_restrict.rc not in [ 0, 1 ]
       register: discovered_24hr_passwd_restrict
-
-    - name: "MEDIUM | RHEL-10-600270 | PATCH | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow."
+      check_mode: false
+    - name: MEDIUM | RHEL-10-600270 | PATCH | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow.
       when:
         - discovered_24hr_passwd_restrict.stdout | length > 0
         - rhel10stig_disruption_high
-        - item in discovered_interactive_users_accounts
-      ansible.builtin.command: "passwd -n 1 {{ item }}"
+        - item in discovered_interactive_users_accounts.stdout_lines
+      ansible.builtin.command: passwd -n 1 {{ item }}
       changed_when: true
-      loop: "{{ discovered_24hr_passwd_restrict.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-600270 | WARN | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow. | Warning"
+      loop: '{{ discovered_24hr_passwd_restrict.stdout_lines }}'
+    - name: MEDIUM | RHEL-10-600270 | WARN | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow. | Warning
       when:
         - discovered_24hr_passwd_restrict.stdout | length > 0
         - not rhel10stig_disruption_high
       ansible.builtin.debug:
-        msg: "Warning!! Accounts have been found to have an incorrect password lifetime"
-
-    - name: "MEDIUM | RHEL-10-600270 | WARN | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow. | Warning"
+        msg: Warning!! Accounts have been found to have an incorrect password lifetime
+    - name: MEDIUM | RHEL-10-600270 | WARN | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow. | Warning
       when:
         - discovered_24hr_passwd_restrict.stdout | length > 0
         - not rhel10stig_disruption_high
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
-        warn_control_id: "MEDIUM | RHEL-10-600270"
+        warn_control_id: MEDIUM | RHEL-10-600270
 
 - name: "MEDIUM | RHEL-10-600280 | PATCH | RHEL 10 must require the maximum number of repeating characters of the same character class to be limited to four when passwords are changed."
   when:
