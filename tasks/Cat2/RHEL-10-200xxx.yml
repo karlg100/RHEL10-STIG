@@ -990,26 +990,19 @@
     - rsyslog
   notify: Restart rsyslog
   block:
-    - name: "MEDIUM | RHEL-10-200643 | AUDIT | RHEL 10 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
+    - name: "MEDIUM | RHEL-10-200643 | AUDIT | Find rsyslog drop-in configuration"
       ansible.builtin.find:
         paths: /etc/rsyslog.d/
+        patterns: '*.conf'
+        file_type: file
       register: discovered_rsyslog_conf
 
-    - name: "MEDIUM | RHEL-10-200643 | PATCH | RHEL 10 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
-      ansible.builtin.lineinfile:
-        path: /etc/rsyslog.conf
-        regex: ^(?!#)(InputTCPServerRun|UDPServerRun|RELPServerRun|imtcp|imudp|imrelp)(.*)
-        line: '#\1\2\3'
-        backrefs: true
-
-    - name: "MEDIUM | RHEL-10-200643 | PATCH | RHEL 10 must be configured so that the rsyslog daemon does not accept log messages from other servers unless the server is being used for log aggregation."
-      when: discovered_rsyslog_conf.matched > 1
-      ansible.builtin.lineinfile:
-        path: "{{ item.path }}"
-        regex: (?!#)(InputTCPServerRun|UDPServerRun|RELPServerRun|imtcp|imudp|imrelp)(.*)
-        line: '#\1\2\3'
-        backrefs: true
-      loop: "{{ discovered_rsyslog_conf.files }}"
+    - name: "MEDIUM | RHEL-10-200643 | PATCH | Remove network listener inputs and modules while preserving forwarding actions"
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '(?ms)^[ \t]*\$(?:(?:InputTCPServerRun|UDPServerRun|InputRELPServerRun|RELPServerRun)\b[^\n]*|ModLoad[ \t]+im(?:tcp|udp|relp)(?:\.so)?[ \t]*(?:\#[^\n]*)?)(?:\n|$)|^[ \t]*input\s*\((?=(?:[^)"'']|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*'')*?\btype\s*=\s*["'']im(?:tcp|udp|relp)["''])(?:[^)"'']|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*'')*\)[ \t]*(?:\#[^\n]*)?(?:\n|$)|^[ \t]*module\s*\((?=(?:[^)"'']|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*'')*?\bload\s*=\s*["'']im(?:tcp|udp|relp)["''])(?:[^)"'']|"(?:\\.|[^"\\])*"|''(?:\\.|[^''\\])*'')*\)[ \t]*(?:\#[^\n]*)?(?:\n|$)'
+        replace: ''
+      loop: "{{ ['/etc/rsyslog.conf'] + (discovered_rsyslog_conf.files | map(attribute='path') | list) }}"
 
 # RHEL-10-200650 is required for RHEL-10-200644, RHEL-10-200645 and RHEL-10-200646
 - name: "MEDIUM | RHEL-10-200650 | PATCH | RHEL 10 must have the packages required for encrypting off-loaded audit logs installed."
