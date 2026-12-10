@@ -1210,7 +1210,7 @@
     - file_permissions
   ansible.builtin.file:
     path: /etc/gshadow
-    mode: 'u-x,go-wx'
+    mode: '0000'
 
 - name: "MEDIUM | RHEL-10-400260 | PATCH | RHEL 10 must enforce mode 0000 or less permissive for the /etc/gshadow- file to prevent unauthorized access."
   when:
@@ -1227,7 +1227,7 @@
     - file_permissions
   ansible.builtin.file:
     path: /etc/gshadow-
-    mode: 'u-x,go-wx'
+    mode: '0000'
 
 - name: "MEDIUM | RHEL-10-400265 | PATCH | RHEL 10 must enforce mode 0644 or less permissive for the /etc/passwd file to prevent unauthorized access."
   when:
@@ -1278,7 +1278,7 @@
     - file_permissions
   ansible.builtin.file:
     path: /etc/shadow-
-    mode: 'u-x,go-wx'
+    mode: '0000'
 
 - name: "MEDIUM | RHEL-10-400280 | PATCH | RHEL 10 must be configured so that a sticky bit is set on all public directories."
   when:
