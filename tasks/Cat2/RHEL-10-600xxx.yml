@@ -1509,11 +1509,23 @@
     - V-281214
     - NIST800-53R4_IA-5
     - pam
-  ansible.builtin.lineinfile:
-    path: /etc/pam.d/password-auth
-    regexp: ^(password\s+)(required|requisite|sufficient)pam_pwquality.so(.*)
-    line: 'password required pam_pwquality.so'
-    backrefs: true
+  block:
+    - name: Read the current PAM password stack
+      ansible.builtin.slurp:
+        src: /etc/pam.d/password-auth
+      register: discovered_pwquality_stack
+    - name: Require existing pwquality entries without discarding their arguments
+      ansible.builtin.replace:
+        path: /etc/pam.d/password-auth
+        regexp: ^([ \t]*password[ \t]+)(?:\[[^\]\n]+\]|\S+)([ \t]+pam_pwquality\.so\b[^\n]*)$
+        replace: \1required\2
+    - name: Insert pwquality before the first password module when absent
+      when: discovered_pwquality_stack.content | b64decode is not search('(?m)^[ \t]*password[ \t]+(?:\[[^\]\n]+\]|\S+)[ \t]+pam_pwquality[.]so(?:[ \t]|$)')
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/password-auth
+        line: password required pam_pwquality.so
+        insertbefore: ^[ \t]*password[ \t]
+        firstmatch: true
 
 - name: "MEDIUM | RHEL-10-600630 | PATCH | RHEL 10 must ensure the password complexity module is enabled in the system-auth file."
   when:
@@ -1528,11 +1540,23 @@
     - V-281215
     - NIST800-53R4_IA-5
     - pam
-  ansible.builtin.lineinfile:
-    path: /etc/pam.d/system-auth
-    regexp: ^(password\s+)(required|requisite|sufficient)pam_pwquality.so(.*)
-    line: '\1required\2'
-    backrefs: true
+  block:
+    - name: Read the current PAM password stack
+      ansible.builtin.slurp:
+        src: /etc/pam.d/system-auth
+      register: discovered_pwquality_stack
+    - name: Require existing pwquality entries without discarding their arguments
+      ansible.builtin.replace:
+        path: /etc/pam.d/system-auth
+        regexp: ^([ \t]*password[ \t]+)(?:\[[^\]\n]+\]|\S+)([ \t]+pam_pwquality\.so\b[^\n]*)$
+        replace: \1required\2
+    - name: Insert pwquality before the first password module when absent
+      when: discovered_pwquality_stack.content | b64decode is not search('(?m)^[ \t]*password[ \t]+(?:\[[^\]\n]+\]|\S+)[ \t]+pam_pwquality[.]so(?:[ \t]|$)')
+      ansible.builtin.lineinfile:
+        path: /etc/pam.d/system-auth
+        line: password required pam_pwquality.so
+        insertbefore: ^[ \t]*password[ \t]
+        firstmatch: true
 
 - name: "MEDIUM | RHEL-10-600650 | PATCH | RHEL 10 must ensure that the pam_unix.so module is configured in the password-auth file to use a FIPS 140-3-approved cryptographic hashing algorithm for system authentication."
 
