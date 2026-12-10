@@ -147,7 +147,6 @@
         - item != rhel10stig_playbook_user
       ansible.builtin.command: "passwd -x {{ rhel10stig_pass_max_days }} {{ item }}"
       changed_when: true
-      failed_when: discovered_users_passwd_max.rc not in [ 0, 1 ]
       loop: "{{ discovered_users_passwd_max.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-10-600110 | WARN | RHEL 10 must, for user account passwords, have a 60-day maximum password lifetime restriction."
