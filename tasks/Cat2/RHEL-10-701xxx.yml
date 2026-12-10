@@ -545,37 +545,32 @@
     - NIST800-53R4_IA-2
   notify: Restart sssd
   block:
-    - name: "MEDIUM | RHEL-10-701230 | AUDIT | RHEL 10 must implement certificate status checking for multifactor authentication. | Capture existence"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep certificate_verification /etc/sssd/sssd.conf /etc/sssd/conf.d/*.conf | grep -v "^#"
-      args:
-        executable: "{{ rhel10stig_shell_executable }}"
-      changed_when: false
-      failed_when: discovered_sssd_cert_verification_files.rc not in [ 0, 1, 2 ]
+    - name: Discover SSSD configuration files
+      ansible.builtin.find:
+        paths:
+          - /etc/sssd
+          - /etc/sssd/conf.d
+        patterns:
+          - sssd.conf
+          - '*.conf'
+        file_type: file
       register: discovered_sssd_cert_verification_files
-
-    - name: "MEDIUM | RHEL-10-701230 | PATCH | RHEL 10 must implement certificate status checking for multifactor authentication. | Add if missing"
-      when:
-        - discovered_sssd_cert_verification_files.stdout | length > 0
-        - "item not /etc/sssd/conf.d/certificate_verification.conf"
-      ansible.builtin.lineinfile:
-        path: "{{ item }}"
-        regexp: ^((#|)certificate_verification =.*)
-        line: '#\1'
-        backrefs: true
-      loop: "{{ discovered_sssd_cert_verification_files.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-701230 | PATCH | RHEL 10 must implement certificate status checking for multifactor authentication. | Add if missing"
-      when: discovered_sssd_cert_verification_files.stdout | length == 0
+    - name: Remove conflicting certificate verification settings
+      ansible.builtin.replace:
+        path: '{{ item.path }}'
+        regexp: ^([ \t]*certificate_verification[ \t]*=[^\n]*)$
+        replace: '#\1'
+      when: item.path != '/etc/sssd/conf.d/certificate_verification.conf'
+      loop: '{{ discovered_sssd_cert_verification_files.files }}'
+    - name: Configure OCSP digest in the SSSD section
       community.general.ini_file:
         path: /etc/sssd/conf.d/certificate_verification.conf
-        section: 'sssd'
-        value: 'ocsp_dgst=sha512'
+        section: sssd
         option: certificate_verification
-        group: root
+        value: ocsp_dgst=sha512
         owner: root
-        mode: 'u-x,go-rwx'
+        group: root
+        mode: '0600'
         create: true
 
 - name: "MEDIUM | RHEL-10-701240 | AUDIT | RHEL 10 must, for PKI-based authentication, enforce authorized access to the corresponding private key."
