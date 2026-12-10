@@ -302,23 +302,21 @@
     - V-281175
     - NIST800-53R4_NA
   block:
-    - name: "MEDIUM | RHEL-10-600160 | AUDIT | RHEL 10 must disable account identifiers (individuals, groups, roles, and devices) after 35 days of inactivity."
+    - name: MEDIUM | RHEL-10-600160 | AUDIT | RHEL 10 must disable account identifiers (individuals, groups, roles, and devices) after 35 days of inactivity.
       ansible.builtin.shell: |
         set -o pipefail
-        grep -i inactive /etc/default/useradd | cut -f2 -d=
+        useradd -D | awk -F= '$1 == "INACTIVE" {print $2}'
       args:
-        executable: "{{ rhel10stig_shell_executable }}"
+        executable: '{{ rhel10stig_shell_executable }}'
       changed_when: false
       failed_when: discovered_inactive_user_setting.rc not in [ 0, 1 ]
       check_mode: false
       register: discovered_inactive_user_setting
-
-    - name: "MEDIUM | RHEL-10-600160 | PATCH | RHEL 10 must disable account identifiers (individuals, groups, roles, and devices) after 35 days of inactivity."
+    - name: MEDIUM | RHEL-10-600160 | PATCH | RHEL 10 must disable account identifiers (individuals, groups, roles, and devices) after 35 days of inactivity.
       when:
-        - discovered_inactive_user_setting is defined
-        - "'-1' in discovered_inactive_user_setting.stdout"
-        - "rhel10stig_user_inactive_days not in discovered_inactive_user_setting.stdout"
-      ansible.builtin.command: "useradd -D -f {{ rhel10stig_user_inactive_days }}"
+        - discovered_inactive_user_setting.stdout | trim | length == 0 or discovered_inactive_user_setting.stdout | trim | int < 0 or discovered_inactive_user_setting.stdout | trim |
+          int > rhel10stig_user_inactive_days | int
+      ansible.builtin.command: useradd -D -f {{ rhel10stig_user_inactive_days }}
       changed_when: true
 
 - name: "MEDIUM | RHEL-10-600170 | PATCH | RHEL 10 must be configured so that all local interactive user initialization file executable search path statements do not contain statements that will reference a working directory other than user home directories."
