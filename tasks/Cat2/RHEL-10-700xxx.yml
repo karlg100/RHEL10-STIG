@@ -1175,6 +1175,7 @@
   when:
     - rhel10stig_700610
     - rhel10stig_disruption_high
+    - rhel10stig_sshd_required
   tags:
     - RHEL-10-700610
     - CAT2
@@ -1183,11 +1184,26 @@
     - SV-281264r1184764_rule
     - V-281264
     - NIST800-53R4_IA-5
-  ansible.builtin.lineinfile:
-    path: /etc/login.defs
-    regexp: \s*ENCRYPT_METHOD
-    line: ENCRYPT_METHOD SHA512
-    backrefs: true
+  notify: Restart sshd service
+  block:
+    - name: Remove conflicting SSH blank-password directives from other files
+      ansible.builtin.replace:
+        path: '{{ item.path }}'
+        regexp: (?i)^([ \t]*PermitEmptyPasswords\b[^\n]*)$
+        replace: '#\1'
+      when: item.path != rhel10stig_sshd_config_file
+      loop: '{{ prelim_sshd_config_files.files }}'
+    - name: Normalize every active PermitEmptyPasswords directive in the managed file
+      ansible.builtin.replace:
+        path: '{{ rhel10stig_sshd_config_file }}'
+        regexp: (?i)^[ \t]*PermitEmptyPasswords\b[^\n]*
+        replace: PermitEmptyPasswords no
+    - name: Disable blank SSH passwords in the managed configuration
+      ansible.builtin.lineinfile:
+        path: '{{ rhel10stig_sshd_config_file }}'
+        regexp: (?i)^[ \t]*PermitEmptyPasswords\b
+        line: PermitEmptyPasswords no
+        validate: sshd -t -f %s
 
 - name: "MEDIUM | RHEL-10-700620 | PATCH | RHEL 10 must not permit direct logins to the root account using remote access via Secure Shell (SSH)."
   when:
