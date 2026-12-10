@@ -720,11 +720,19 @@
     - SV-281330r1167140_rule
     - V-281330
     - NIST800-53R4_IA-5
-  ansible.builtin.blockinfile:
-    path: /etc/sssd/sssd.conf
-    block: "{{ rhel10stig_sssd_config_certmap }}"
-    marker: "<!-- {mark} Ansible-Lockdown RHEL10-STIG -->"
   notify: Restart sssd
+
+  block:
+    - name: Migrate legacy certmap markers to valid SSSD comments
+      ansible.builtin.replace:
+        path: /etc/sssd/sssd.conf
+        regexp: ^<!-- (BEGIN|END) Ansible-Lockdown RHEL10-STIG -->$
+        replace: '# \1 Ansible-Lockdown RHEL10-STIG'
+    - name: Manage the certificate mapping
+      ansible.builtin.blockinfile:
+        path: /etc/sssd/sssd.conf
+        block: '{{ rhel10stig_sssd_config_certmap }}'
+        marker: '# {mark} Ansible-Lockdown RHEL10-STIG'
 
 - name: "MEDIUM | RHEL-10-701290 | PATCH | RHEL 10 must prohibit the use of cached authenticators after one day."
   when:
