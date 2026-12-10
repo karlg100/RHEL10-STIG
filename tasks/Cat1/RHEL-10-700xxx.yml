@@ -86,16 +86,13 @@
     - V-281275
     - NIST800-53R4_AC-3
     - gui
-  ansible.builtin.lineinfile:
+  community.general.ini_file:
     path: /etc/gdm/custom.conf
-    regexp: "{{ item.regexp }}"
-    line: "{{ item.line }}"
-    insertafter: "{{ item.after | default(omit) }}"
-    create: true
+    section: daemon
+    option: AutomaticLoginEnable
+    value: 'false'
+    no_extra_spaces: true
     mode: 'go-wx'
-  loop:
-    - { regexp: "\\[daemon\\]", line: '[daemon]' }
-    - { regexp: "(?i)^AutomaticLoginEnable=false", line: AutomaticLoginEnable=false, after: '[daemon]' }
 
 - name: HIGH | RHEL-10-700950 | PATCH | The systemd Ctrl-Alt-Delete burst key sequence in RHEL 10 must be disabled
   when: rhel10stig_700950
