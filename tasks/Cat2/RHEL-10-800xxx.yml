@@ -94,35 +94,36 @@
     - network
   block:
     - name: "MEDIUM | RHEL-10-800020 | AUDIT | RHEL 10 must enforce that network interfaces not be in promiscuous mode."
-      ansible.builtin.shell: |
-        set -o pipefail
-        ip link | grep -Ei '^[0-9]*promisc' | cut -d ':' -f2
-      args:
-        executable: "{{ rhel10stig_shell_executable }}"
+      ansible.builtin.command: ip -j link show
       changed_when: false
-      failed_when: false
-      register: discovered_ip_link_promisc
+      check_mode: false
+      register: discovered_ip_link_json
 
-    - name: "MEDIUM | RHEL-10-800020 | PATCH | RHEL 10 must enforce that network interfaces not be in promiscuous mode. | Set interface to promiscuous mode"
+    - name: "MEDIUM | RHEL-10-800020 | AUDIT | Collect interfaces with the PROMISC flag"
+      ansible.builtin.set_fact:
+        discovered_ip_link_promisc: >-
+          {{ discovered_ip_link_json.stdout | from_json | selectattr('flags', 'contains', 'PROMISC') | map(attribute='ifname') | list }}
+
+    - name: "MEDIUM | RHEL-10-800020 | PATCH | RHEL 10 must enforce that network interfaces not be in promiscuous mode. | Disable promiscuous mode"
       when:
-        - discovered_ip_link_promisc is defined and discovered_ip_link_promisc.stdout | length > 0
+        - discovered_ip_link_promisc | length > 0
         - "item not in rhel10stig_promisc_if"
         - rhel10stig_disruption_high
       ansible.builtin.command: ip link set dev {{ item }} promisc off
       changed_when: true
-      loop: "{{ discovered_ip_link_promisc.stdout_lines }}"
+      loop: "{{ discovered_ip_link_promisc }}"
       notify: Restart NetworkManager
 
     - name: "MEDIUM | RHEL-10-800020 | WARN | RHEL 10 must enforce that network interfaces not be in promiscuous mode. | Alert Warning"
       when:
-        - discovered_ip_link_promisc is defined and discovered_ip_link_promisc.stdout | length > 0
+        - discovered_ip_link_promisc | length > 0
         - not rhel10stig_disruption_high
       ansible.builtin.debug:
-        msg: "Warning!! You have interfaces set to promiscuous mode {{ discovered_ip_link_promisc.stdout_lines }}"
+        msg: "Warning!! You have interfaces set to promiscuous mode {{ discovered_ip_link_promisc }}"
 
     - name: "MEDIUM | RHEL-10-800020 | WARN | RHEL 10 must enforce that network interfaces not be in promiscuous mode. | Include warning tasks"
       when:
-        - discovered_ip_link_promisc is defined and discovered_ip_link_promisc.stdout | length > 0
+        - discovered_ip_link_promisc | length > 0
         - not rhel10stig_disruption_high
       ansible.builtin.include_tasks:
         file: warning_facts.yml
