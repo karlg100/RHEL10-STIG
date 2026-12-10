@@ -1228,9 +1228,8 @@
   notify: Restart rsyslog
   ansible.builtin.lineinfile:
     path: /etc/rsyslog.conf
-    regexp: 'cron\.\*(\s+)'
-    line: 'cron.*\1/var/log/cron'
-    backrefs: true
+    regexp: '^\s*cron\.\*\s+'
+    line: 'cron.* /var/log/cron'
     insertafter: "# Log cron stuff"
 
 - name: "MEDIUM | RHEL-10-200660 | PATCH | RHEL 10 must have the audit package installed."
