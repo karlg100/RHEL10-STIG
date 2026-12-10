@@ -204,13 +204,24 @@
     - dns
   block:
     - name: "MEDIUM | RHEL-10-800060 | AUDIT | RHEL 10 must have at least two name servers configured for systems using Domain Name Server (DNS) resolution. | Count number of name servers in resolv.conf"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -Ei '^nameserver[[:space:]]+[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' /etc/resolv.conf | wc -l
-      args:
-        executable: "{{ rhel10stig_shell_executable }}"
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_facts.python.executable }}"
+          - -c
+          - |
+            import ipaddress
+            servers = set()
+            with open('/etc/resolv.conf', encoding='utf-8') as config:
+                for line in config:
+                    fields = line.split('#', 1)[0].split(';', 1)[0].split()
+                    if len(fields) >= 2 and fields[0] == 'nameserver':
+                        try:
+                            servers.add(ipaddress.ip_address(fields[1]))
+                        except ValueError:
+                            pass
+            print(len(servers))
       changed_when: false
-      failed_when: false
+      check_mode: false
       register: discovered_resolv_conf_nameservers_count
 
     - name: "MEDIUM | RHEL-10-800060 | WARN | RHEL 10 must have at least two name servers configured for systems using Domain Name Server (DNS) resolution. | Alert Warning"
