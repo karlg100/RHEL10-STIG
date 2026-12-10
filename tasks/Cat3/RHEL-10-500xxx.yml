@@ -17,10 +17,19 @@
     - auditd
   block:
     - name: "LOW | RHEL-10-500100 | AUDIT | RHEL 10 must allocate audit record storage capacity to store at least one week's worth of audit records."
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_facts.python.executable }}"
+          - -c
+          - "import os, sys; s = os.statvfs(sys.argv[1]); print(s.f_bavail * s.f_frsize // (1024 * 1024))"
+          - "{{ rhel10stig_audit_log_filesystem }}"
+      changed_when: false
+      check_mode: false
+      register: discovered_audit_filesystem_space
+
+    - name: "LOW | RHEL-10-500100 | AUDIT | Record available audit filesystem space"
       ansible.builtin.set_fact:
-        audit_filesystem_space_left: "{{ (audit_mount.size_available / 1024 / 1024) | int }}"
-      vars:
-        audit_mount: "{{ ansible_facts['mounts'] | selectattr('mount', 'equalto', rhel10stig_audit_log_filesystem) | list | first }}"
+        audit_filesystem_space_left: "{{ discovered_audit_filesystem_space.stdout | int }}"
 
     - name: "LOW | RHEL-10-500100 | WARN | RHEL 10 must allocate audit record storage capacity to store at least one week's worth of audit records."
       ansible.builtin.debug:
