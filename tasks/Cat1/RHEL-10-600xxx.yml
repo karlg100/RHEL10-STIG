@@ -15,41 +15,31 @@
     - V-281211
     - NIST800-53R4_IA-11
   block:
-    - name: "HIGH | RHEL-10-600560 | AUDIT | RHEL 10 must require users to provide a password for privilege escalation."
-      ansible.builtin.find:
-        paths: prelim_sudoers_files.stdout_lines
-        patterns: "NOPASSWD"
-        recurse: true
-      changed_when: false
-      failed_when: false
+    - name: Read discovered sudoers files
+      ansible.builtin.slurp:
+        src: '{{ item }}'
+      loop: '{{ prelim_sudoers_files.stdout_lines }}'
       register: discovered_sudoers_nopasswd_config
-
-    - name: "HIGH | RHEL-10-600560 | PATCH | RHEL 10 must require users to provide a password for privilege escalation."
-      when:
-        - discovered_sudoers_nopasswd_config.files | length > 0
-        - rhel10stig_disruption_high
-      ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: '^((?!#|{% for name in rhel10stig_sudoers_exclude_nopasswd_list %}{{ name }}{% if not loop.last -%}|{%- endif -%}{% endfor %}).*)NOPASSWD(.*)'
-        replace: '\1PASSWD\2'
-        validate: '/usr/sbin/visudo -cf %s'
-      loop: "{{ discovered_sudoers_nopasswd_config.files }}"
-
-    - name: "HIGH | RHEL-10-600560 | AUDIT | RHEL 10 must require users to provide a password for privilege escalation. | Warning message"
-      when:
-        - discovered_sudoers_nopasswd_config.files | length > 0
-        - not rhel10stig_disruption_high
-      ansible.builtin.debug:
-        msg: "Warning!! You have sudo commands that require NO Password Please Investigate"
-
-    - name: "HIGH | RHEL-10-600560 | AUDIT | RHEL 10 must require users to provide a password for privilege escalation. | Add warning count"
-      when:
-        - discovered_sudoers_nopasswd_config.files | length > 0
-        - not rhel10stig_disruption_high
-      ansible.builtin.import_tasks:
-        file: warning_facts.yml
-      vars:
-        warn_control_id: "HIGH | RHEL-10-600560"
+    - name: Require passwords while preserving excluded sudoers entries
+      ansible.builtin.copy:
+        dest: '{{ item.item }}'
+        content: |-
+          {%- set ns = namespace(lines=[]) -%}
+          {%- for line in (item.content | b64decode).splitlines(True) -%}
+          {%- set active = line is not match('^[ \t]*#') -%}
+          {%- set excluded = rhel10stig_sudoers_exclude_nopasswd_list | map('regex_escape') | join('|') -%}
+          {%- if active and (excluded | length == 0 or line is not match('^[ \t]*(?:' ~ excluded ~ ')(?:[ \t]|$)')) -%}
+          {%- set ns.lines = ns.lines + [line | regex_replace('(?<!\w)NOPASSWD(?=[ \t]*:)', 'PASSWD')] -%}
+          {%- else -%}
+          {%- set ns.lines = ns.lines + [line] -%}
+          {%- endif -%}
+          {%- endfor -%}
+          {{- ns.lines | join('') -}}
+        validate: /usr/sbin/visudo -cf %s
+        mode: '0440'
+      loop: '{{ discovered_sudoers_nopasswd_config.results }}'
+      loop_control:
+        label: '{{ item.item }}'
 
 - name: HIGH | RHEL-10-600640 | PATCH | RHEL 10 must enable the Pluggable Authentication Module (PAM) interface for SSHD.
   when:
