@@ -1504,25 +1504,28 @@
     - NIST800-53R4_AC-3
     - file_permissions
   block:
-    - name: "MEDIUM | RHEL-10-400310 | AUDIT | RHEL 10 must set the umask value to 077 for all local interactive user accounts."
+    - name: Find user initialization files containing active umask directives
       ansible.builtin.find:
-        paths: "{{ rhel10stig_home_filesystem }}/*/.[^.]*"
-        patterns: "umask"
-        recurse: true
+        paths: '{{ item }}'
+        patterns:
+          - .bashrc
+          - .bash_profile
+          - .bash_login
+          - .profile
+          - .cshrc
+          - .tcshrc
+          - .login
+        hidden: true
         file_type: file
-        contains: umask
-      changed_when: false
+        contains: ^[ \t]*umask[ \t]+
+      loop: '{{ discovered_interactive_users_home_dirs.stdout_lines | unique }}'
       register: discovered_homedirs_umasks_set
-
-    - name: "MEDIUM | RHEL-10-400310 | PATCH | RHEL 10 must set the umask value to 077 for all local interactive user accounts."
-      when:
-        - discovered_homedirs_umasks_set is defined
-        - discovered_homedirs_umasks_set.stdout | length > 0
-      ansible.builtin.lineinfile:
-        path: "{{ item.path }}"
-        regexp: umask \d\d\d
-        line: umask 077
-      loop: "{{ discovered_homedirs_umasks_set.files }}"
+    - name: Set every active initialization-file umask to 077
+      ansible.builtin.replace:
+        path: '{{ item.path }}'
+        regexp: ^[ \t]*umask[ \t]+[^\n]*
+        replace: umask 077
+      loop: '{{ discovered_homedirs_umasks_set.results | map(attribute=''files'') | flatten }}'
 
 - name: "MEDIUM | RHEL-10-400315 | PATCH | RHEL 10 must define default permissions for the bash shell."
   when: rhel10stig_400315
