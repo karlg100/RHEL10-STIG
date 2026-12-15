@@ -27,8 +27,9 @@ rhel10stig_cat3: true
 # but are disabled by default to avoid disruption.
 rhel10stig_disruption_high: false
 
-# Set if system uses ipv6
-rhel10stig_system_uses_ipv6: false
+# IPv6 applicability: auto reads live kernel state without enabling/disabling
+# the stack. Explicit true/false overrides detection and keeps caller precedence.
+rhel10stig_system_uses_ipv6: auto
 
 # Place to find the container yml file for your environment - /vars/...
 container_vars_file: is_container.yml

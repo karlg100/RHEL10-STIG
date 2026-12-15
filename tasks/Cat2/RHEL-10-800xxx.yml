@@ -586,7 +586,9 @@
     group: root
 
 - name: "MEDIUM | RHEL-10-800220 | PATCH | RHEL 10 must not accept router advertisements on all Internet Protocol version 6 (IPv6) interfaces."
-  when: rhel10stig_800220
+  when:
+    - rhel10stig_800220
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800220
     - CAT2
@@ -611,7 +613,7 @@
 - name: "MEDIUM | RHEL-10-800230 | PATCH | RHEL 10 must ignore IPv6 Internet Control Message Protocol (ICMP) redirect messages."
   when:
     - rhel10stig_800230
-    - rhel10stig_system_uses_ipv6
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800230
     - CAT2
@@ -636,7 +638,7 @@
 - name: "MEDIUM | RHEL-10-800240 | PATCH | RHEL 10 must not forward Internet Protocol version 6 (IPv6) source-routed packets."
   when:
     - rhel10stig_800240
-    - rhel10stig_system_uses_ipv6
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800240
     - CAT2
@@ -662,7 +664,7 @@
   when:
     - rhel10stig_800250
     - not rhel10stig_system_is_router
-    - rhel10stig_system_uses_ipv6
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800250
     - CAT2
@@ -687,7 +689,7 @@
 - name: "MEDIUM | RHEL-10-800260 | PATCH | RHEL 10 must not accept router advertisements on all Internet Protocol version 6 (IPv6) interfaces by default."
   when:
     - rhel10stig_800260
-    - rhel10stig_system_uses_ipv6
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800260
     - CAT2
@@ -712,7 +714,7 @@
 - name: "MEDIUM | RHEL-10-800270 | PATCH | RHEL 10 must prevent Internet Protocol version 6 (IPv6) Internet Control Message Protocol (ICMP) redirect messages from being accepted."
   when:
     - rhel10stig_800270
-    - rhel10stig_system_uses_ipv6
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800270
     - CAT2
@@ -737,7 +739,7 @@
 - name: "MEDIUM | RHEL-10-800280 | PATCH | RHEL 10 must not forward Internet Protocol version 6 (IPv6) source-routed packets by default."
   when:
     - rhel10stig_800280
-    - rhel10stig_system_uses_ipv6
+    - _rhel10stig_system_uses_ipv6
   tags:
     - RHEL-10-800280
     - CAT2

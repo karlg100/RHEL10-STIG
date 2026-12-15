@@ -179,6 +179,29 @@ default                    : ok=270  changed=23   unreachable=0    failed=0    s
 
 This role is designed that the end user should not have to edit the tasks themselves. All customizing should be done via the defaults/main/ directory or with extra vars within the project, job, workflow, etc.
 
+### IPv6 applicability
+
+`rhel10stig_system_uses_ipv6` accepts `auto` (the default), `true`, or `false`.
+Automatic mode reads the current kernel IPv6 configuration before remediation
+and auditing. IPv6 controls apply when IPv6 is enabled for a current interface
+(including loopback) or by default for new interfaces. An assigned global IPv6
+address is not required, and gathered address facts are not used. A missing
+IPv6 configuration tree means unavailable; an existing but incomplete,
+unreadable, or malformed tree produces an error instead of silently skipping
+controls.
+
+Explicit booleans retain normal Ansible variable precedence and bypass
+detection. The role does not replace this public policy variable with a fact;
+its derived applicability value is private, refreshed each run, and exported
+as a boolean to the audit configuration. Callers that persist variables should
+save `auto` to retain detection across runs. Existing saved `true` or `false`
+values remain explicit choices under the caller's cache policy; change the
+saved value to `auto` to opt into detection.
+
+Detection is read-only: it does not enable or disable the IPv6 stack, change
+interface configuration, or override rule/category selection. The detection
+tasks also run when selecting individual control tags and in check mode.
+
 ## Tags
 
 There are many tags available for added control precision. Each control has its own set of tags noting what level, what OS element it relates to, whether it's a patch or audit, and the rule number. Additionally, NIST references follow a specific conversion format for consistency and clarity.
