@@ -107,7 +107,7 @@
   loop_control:
     label: "{{ item.id }}"
 
-- name: "MEDIUM | RHEL-10-600100 | PATCH | RHEL 10 must, for new users or password changes, have a 60-day maximum password lifetime restriction for user account passwords in /etc/login.defs."
+- name: MEDIUM | RHEL-10-600100 | PATCH | Configure the default maximum password lifetime in /etc/login.defs.
   when: rhel10stig_600100
   tags:
     - RHEL-10-600100
@@ -117,12 +117,77 @@
     - SV-281169r1166459_rule
     - V-281169
     - NIST800-53R4_IA-5
-  ansible.builtin.lineinfile:
-    path: /etc/login.defs
-    regexp: ^(#|)\s*PASS_MAX_DAYS
-    line: "PASS_MAX_DAYS {{ rhel10stig_pass_max_days }}"
+  block:
+    - name: Validate the selected maximum password-age ceiling
+      ansible.builtin.assert:
+        that:
+          - (rhel10stig_pass_max_days | string) is match('^[1-9][0-9]*$')
+          - (rhel10stig_pass_max_days | string) == (rhel10stig_pass_max_days | int | string)
+          - rhel10stig_pass_max_days | int <= 2147483647
+        fail_msg: rhel10stig_pass_max_days must be a positive canonical decimal integer no greater than 2147483647. No password-age
+          file change was made.
+        quiet: true
+    - name: Read the current maximum password-age setting
+      ansible.builtin.slurp:
+        src: /etc/login.defs
+      register: _rhel10_max_age_read
+    - name: Reject NUL bytes before interpreting the password-age file
+      ansible.builtin.assert:
+        that:
+          - _rhel10_max_age_nul not in (_rhel10_max_age_read.content | b64decode)
+        fail_msg: A NUL byte was found in /etc/login.defs. Native parsing is ambiguous; no file change was made.
+        quiet: true
+    - name: Require one unambiguous active maximum password-age directive
+      ansible.builtin.assert:
+        that:
+          - _rhel10_max_age_lines | length <= 1
+        fail_msg: Multiple active PASS_MAX_DAYS directives were found in /etc/login.defs. Resolve the ambiguity before applying
+          the ceiling; no file change was made.
+        quiet: true
+    - name: Require a supported native maximum password-age value
+      ansible.builtin.assert:
+        that:
+          - (_rhel10_max_age_lines | length == 0) or ((_rhel10_max_age_lines | first) is match('^[ \t]*PASS_MAX_DAYS[ \t]+(?:-1|[+]?(?:0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*))[
+            \t\r]*$'))
+        fail_msg: PASS_MAX_DAYS must contain one native integer token or exact -1. Empty, malformed, inline-comment and unsupported
+          negative values require review; no file change was made.
+        quiet: true
+    - name: Reject maximum password-age values outside the native integer range
+      ansible.builtin.assert:
+        that:
+          - (_rhel10_max_age_lines | length == 0) or (_rhel10_max_age_value | int <= 2147483647)
+        fail_msg: PASS_MAX_DAYS exceeds the native integer range (2147483647). It cannot be safely interpreted; no file change
+          was made.
+        quiet: true
+    - name: Preserve the special zero-day password-age policy for manual review
+      ansible.builtin.assert:
+        that:
+          - (_rhel10_max_age_lines | length == 0) or (_rhel10_max_age_value | int != 0)
+        fail_msg: PASS_MAX_DAYS resolves to zero, which can force password expiry. Refusing to increase this special policy;
+          no file change was made.
+        quiet: true
+    - name: Set a missing or excessive maximum password age without raising a shorter policy
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: ^[ \t]*PASS_MAX_DAYS(?:[ \t].*|$)
+        line: PASS_MAX_DAYS {{ rhel10stig_pass_max_days }}
+      when:
+        - (_rhel10_max_age_lines | length == 0) or (_rhel10_max_age_value | int == -1) or (_rhel10_max_age_value | int > rhel10stig_pass_max_days
+          | int)
+  vars:
+    _rhel10_max_age_line_feed: '
 
-- name: "MEDIUM | RHEL-10-600110 | PATCH | RHEL 10 must, for user account passwords, have a 60-day maximum password lifetime restriction."
+      '
+    _rhel10_max_age_lines: '{{ (_rhel10_max_age_read.content | b64decode).split(_rhel10_max_age_line_feed) | select(''match'',
+      ''^\s*PASS_MAX_DAYS'') | list }}'
+    _rhel10_max_age_token: '{{ (_rhel10_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'',
+      '''') | regex_replace(''[ \t\r]+$'', '''') }}'
+    _rhel10_max_age_value: '{{ (_rhel10_max_age_token | int(base=16)) if (_rhel10_max_age_token is match(''^[+]?0[xX]''))
+      else ((_rhel10_max_age_token | int(base=8)) if (_rhel10_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel10_max_age_token
+      | int(base=10))) }}'
+    _rhel10_max_age_nul: "\0"
+
+- name: MEDIUM | RHEL-10-600110 | PATCH | Configure the maximum password lifetime for existing user accounts.
   when: rhel10stig_600110
   tags:
     - RHEL-10-600110
@@ -133,32 +198,79 @@
     - V-281170
     - NIST800-53R4_IA-5
   block:
-    - name: "MEDIUM | RHEL-10-600110 | AUDIT | RHEL 10 must, for user account passwords, have a 60-day maximum password lifetime restriction."
-      ansible.builtin.command: "awk -F: '$1 !~ /^root$/ && $2 !~ /^[!*]/ && $5 > {{ rhel10stig_pass_max_days }} {print $1}' /etc/shadow"
+    - name: Validate the selected maximum password-age ceiling
+      ansible.builtin.assert:
+        fail_msg: The selected maximum password age must be a positive canonical decimal integer no greater than 2147483647.
+          No account aging change was made.
+        quiet: true
+        that:
+          - (rhel10stig_pass_max_days | string) is match('^[1-9][0-9]*$')
+          - (rhel10stig_pass_max_days | string) == (rhel10stig_pass_max_days | int | string)
+          - rhel10stig_pass_max_days | int <= 2147483647
+    - name: MEDIUM | RHEL-10-600110 | AUDIT | Validate applicable shadow maximum ages before changing accounts.
+      ansible.builtin.command:
+        argv:
+          - awk
+          - '-F:'
+          - -v
+          - excluded={{ rhel10stig_playbook_user }}
+          - |-
+            { seen[$1]++ }
+            $1 !~ /^root$/ && $2 !~ /^[!*]/ && $1 != excluded {
+                applicable[$1] = 1
+                value = $5
+                sub(/^\+/, "", value)
+                sub(/^0+/, "", value)
+                if (NF != 9 ||
+                    !($5 == "" || $5 == "-1" ||
+                      ($5 ~ /^[+]?[0-9]+$/ && value != "" &&
+                       (length(value) < 10 || (length(value) == 10 && "x" value <= "x2147483647"))))) invalid = 1
+            }
+            END {
+                for (user in applicable) if (seen[user] > 1) invalid = 1
+                exit invalid ? 2 : 0
+            }
+          - /etc/shadow
+      changed_when: false
+      failed_when: false
+      check_mode: false
+      register: _rhel10_shadow_max_age_validation
+      when: rhel10stig_disruption_high
+    - name: MEDIUM | RHEL-10-600110 | AUDIT | Require safe unambiguous account maximum ages.
+      ansible.builtin.assert:
+        that:
+          - _rhel10_shadow_max_age_validation.rc == 0
+        fail_msg: Applicable shadow entries have zero, malformed, out-of-range or duplicate maximum-age data, or could not
+          be read. Review these entries before remediation; no account aging or password-date change was made.
+        quiet: true
+      when: rhel10stig_disruption_high
+    - name: MEDIUM | RHEL-10-600110 | AUDIT | Configure the maximum password lifetime for existing user accounts.
+      ansible.builtin.command: 'awk -F: ''$1 !~ /^root$/ && $2 !~ /^[!*]/ && ($5 == "" || $5 == "-1" || $5 + 0 > {{ rhel10stig_pass_max_days
+        }}) {print $1}'' /etc/shadow'
       changed_when: false
       failed_when: discovered_users_passwd_max.rc not in [ 0, 1 ]
       register: discovered_users_passwd_max
-
-    - name: "MEDIUM | RHEL-10-600110 | PATCH | RHEL 10 must, for user account passwords, have a 60-day maximum password lifetime restriction."
+      check_mode: false
+    - name: MEDIUM | RHEL-10-600110 | PATCH | Configure the maximum password lifetime for existing user accounts.
       when:
         - rhel10stig_disruption_high
         - discovered_users_passwd_max is defined
         - discovered_users_passwd_max.stdout | length > 0
         - item != rhel10stig_playbook_user
-      ansible.builtin.command: "passwd -x {{ rhel10stig_pass_max_days }} {{ item }}"
+      ansible.builtin.command: passwd -x {{ rhel10stig_pass_max_days }} {{ item }}
       changed_when: true
       failed_when: discovered_users_passwd_max.rc not in [ 0, 1 ]
-      loop: "{{ discovered_users_passwd_max.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-600110 | WARN | RHEL 10 must, for user account passwords, have a 60-day maximum password lifetime restriction."
+      loop: '{{ discovered_users_passwd_max.stdout_lines }}'
+    - name: MEDIUM | RHEL-10-600110 | WARN | Configure the maximum password lifetime for existing user accounts.
       when:
         - not rhel10stig_disruption_high or (ansible_facts['user_id'] in discovered_interactive_users_accounts.stdout_lines)
         - discovered_users_passwd_max is defined
         - discovered_users_passwd_max.stdout | length > 0
       ansible.builtin.debug:
-        msg: "Warning!! The following users do not match maximum password life {{ discovered_users_passwd_max.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-10-600110 | WARN | RHEL 10 must, for user account passwords, have a 60-day maximum password lifetime restriction. | Warning Count"
+        msg: Warning!! The following users do not match maximum password life {{ discovered_users_passwd_max.stdout_lines
+          }}
+    - name: MEDIUM | RHEL-10-600110 | WARN | Configure the maximum password lifetime for existing user accounts. | Warning
+        Count
       when:
         - not rhel10stig_disruption_high
         - discovered_users_passwd_max is defined
@@ -166,7 +278,7 @@
       ansible.builtin.import_tasks:
         file: warning_facts.yml
       vars:
-        warn_control_id: "MEDIUM | RHEL-10-600110"
+        warn_control_id: MEDIUM | RHEL-10-600110
 
 - name: "MEDIUM | RHEL-10-600120 | PATCH | RHEL 10 must assign a home directory for local interactive user accounts upon creation."
   when: rhel10stig_600120

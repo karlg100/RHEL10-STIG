@@ -689,8 +689,12 @@ rhel10stig_bootloader_password_hash: 'grub.pbkdf2.sha512.changethispassword'  # 
 # administrator as a finding.
 rhel10stig_grub_superuser: 'stig_boot_user'
 
-# Maximum password lifetime in days. 60 or less.
-rhel10stig_pass_max_days: 60
+# Maximum password lifetime in days. V1R3 raises the maximum from 60 to 180.
+# Keep this fallback aligned when supporting a newer benchmark release.
+# benchmark_version uses vMAJOR.MINOR.PATCH. Explicit inventory or extra vars override this default.
+rhel10stig_pass_max_days: >-
+  {{ 180 if (benchmark_version | regex_replace('^v', '')) is
+     ansible.builtin.version('1.3.0', '>=', version_type='semver') else 60 }}
 
 # Minimum password lifetime in days. 1 or more.
 rhel10stig_pass_min_days: 1

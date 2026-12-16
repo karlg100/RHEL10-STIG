@@ -179,6 +179,48 @@ default                    : ok=270  changed=23   unreachable=0    failed=0    s
 
 This role is designed that the end user should not have to edit the tasks themselves. All customizing should be done via the defaults/main/ directory or with extra vars within the project, job, workflow, etc.
 
+### Maximum password lifetime
+
+`rhel10stig_pass_max_days` controls the maximum password age used by `RHEL-10-600100`
+(`/etc/login.defs`) and `RHEL-10-600110` (existing accounts). Its default follows the
+role's declared `benchmark_version` (`vMAJOR.MINOR.PATCH`): 60 days before `v1.3.0`,
+and 180 days from `v1.3.0`. DISA raised the maximum from 60 to 180 in
+[RHEL 10 STIG V1R3](https://dl.dod.cyber.mil/wp-content/uploads/stigs/zip/U_RHEL_10_V1R3_STIG.zip).
+A shorter configured lifetime remains compliant with the V1R3 maximum. Re-check this
+fallback against the official requirements when adding support for a newer release.
+
+Set the existing variable in inventory, group/host variables, or extra vars to select a
+different policy; for example, `rhel10stig_pass_max_days: 60` retains a stricter 60-day
+policy. Normal Ansible variable precedence applies. Values above the selected benchmark's
+maximum do not satisfy that benchmark. Changes to existing accounts still require
+`rhel10stig_disruption_high: true`; the rule and category switches are unchanged.
+
+The selected value is a ceiling, applied independently to `/etc/login.defs` and
+each applicable account. A valid positive local value at or below that ceiling is
+preserved, including the complete file bytes or untouched account record and
+password-change date. A higher value is tightened. Missing or comment-only
+`PASS_MAX_DAYS` directives and the native unlimited value `-1` receive the selected
+ceiling. Native decimal, octal and hexadecimal login.defs values are interpreted
+before comparison; duplicate directives, zero, malformed values, inline comments
+and values outside the native integer range stop that control without a file write.
+The selected ceiling must be a canonical positive decimal integer no greater than
+2147483647; input variables and cached facts are not rewritten.
+
+Existing-account discovery additionally includes empty and `-1` unlimited maximum
+ages within the original account filters. Positive shadow values are decimal and
+remain independent of the login.defs value. A preflight rejects zero, malformed or
+out-of-range values and duplicate applicable account records before any account or
+password-date mutation. The controls run separately: a later account diagnostic
+does not roll back an earlier login.defs change. Existing user exclusions and
+mutation gates remain in place.
+
+This setting does not upgrade the rest of the role to a newer STIG release. Use the
+benchmark version supported by the role revision, and do not override `benchmark_version`
+solely to change password age. Use `rhel10stig_pass_max_days` for that policy override.
+The external audit benchmark checks its release's fixed official limits; this remediation
+variable is not exported as an adjustable audit threshold. A policy override does not
+change the selected audit release's requirements.
+
 ## Tags
 
 There are many tags available for added control precision. Each control has its own set of tags noting what level, what OS element it relates to, whether it's a patch or audit, and the rule number. Additionally, NIST references follow a specific conversion format for consistency and clarity.
