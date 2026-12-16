@@ -117,6 +117,18 @@
     - SV-281169r1166459_rule
     - V-281169
     - NIST800-53R4_IA-5
+  vars:
+    _rhel10_max_age_line_feed: '
+
+      '
+    _rhel10_max_age_lines: '{{ (_rhel10_max_age_read.content | b64decode).split(_rhel10_max_age_line_feed) | select(''match'',
+      ''^\s*PASS_MAX_DAYS'') | list }}'
+    _rhel10_max_age_token: '{{ (_rhel10_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'',
+      '''') | regex_replace(''[ \t\r]+$'', '''') }}'
+    _rhel10_max_age_value: '{{ (_rhel10_max_age_token | int(base=16)) if (_rhel10_max_age_token is match(''^[+]?0[xX]''))
+      else ((_rhel10_max_age_token | int(base=8)) if (_rhel10_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel10_max_age_token
+      | int(base=10))) }}'
+    _rhel10_max_age_nul: "\0"
   block:
     - name: Validate the selected maximum password-age ceiling
       ansible.builtin.assert:
@@ -174,18 +186,6 @@
       when:
         - (_rhel10_max_age_lines | length == 0) or (_rhel10_max_age_value | int == -1) or (_rhel10_max_age_value | int > rhel10stig_pass_max_days
           | int)
-  vars:
-    _rhel10_max_age_line_feed: '
-
-      '
-    _rhel10_max_age_lines: '{{ (_rhel10_max_age_read.content | b64decode).split(_rhel10_max_age_line_feed) | select(''match'',
-      ''^\s*PASS_MAX_DAYS'') | list }}'
-    _rhel10_max_age_token: '{{ (_rhel10_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'',
-      '''') | regex_replace(''[ \t\r]+$'', '''') }}'
-    _rhel10_max_age_value: '{{ (_rhel10_max_age_token | int(base=16)) if (_rhel10_max_age_token is match(''^[+]?0[xX]''))
-      else ((_rhel10_max_age_token | int(base=8)) if (_rhel10_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel10_max_age_token
-      | int(base=10))) }}'
-    _rhel10_max_age_nul: "\0"
 
 - name: MEDIUM | RHEL-10-600110 | PATCH | Configure the maximum password lifetime for existing user accounts.
   when: rhel10stig_600110
