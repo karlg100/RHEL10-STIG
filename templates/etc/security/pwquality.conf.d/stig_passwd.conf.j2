@@ -5,19 +5,25 @@
 minlen = {{ rhel10stig_pass_minlen }}
 {% endif %}
 
-{% if rhel10stig_600230 %}
+{% if rhel10stig_600230 and rhel10stig_disruption_high %}
 # STIG RHEL-10-600230 | RHEL 10 must enforce password complexity by requiring that at least one special character be used.
 ocredit = {{ rhel10stig_pwquality_ocredit }}
+{% else %}
+{{ rhel10stig_pwquality_managed_content | default('') | split('\n') | select('match', '^[ \t]*ocredit[ \t]*=') | join('\n') }}
 {% endif %}
 
-{% if rhel10stig_600240 %}
+{% if rhel10stig_600240 and rhel10stig_disruption_high %}
 # STIG RHEL-10-600240 | RHEL 10 must enforce password complexity by requiring that at least one lowercase character be used.
 lcredit = {{ rhel10stig_pwquality_lcredit }}
+{% else %}
+{{ rhel10stig_pwquality_managed_content | default('') | split('\n') | select('match', '^[ \t]*lcredit[ \t]*=') | join('\n') }}
 {% endif %}
 
-{% if rhel10stig_600250 %}
+{% if rhel10stig_600250 and rhel10stig_disruption_high %}
 # STIG RHEL-10-600250 | RHEL 10 must enforce password complexity by requiring that at least one uppercase character be used.
 ucredit = {{ rhel10stig_pwquality_ucredit }}
+{% else %}
+{{ rhel10stig_pwquality_managed_content | default('') | split('\n') | select('match', '^[ \t]*ucredit[ \t]*=') | join('\n') }}
 {% endif %}
 
 {% if rhel10stig_600260 %}
@@ -40,9 +46,11 @@ maxrepeat = {{ rhel10stig_pwquality_maxrepeat }}
 minclass = {{ rhel10stig_pwquality_minclass }}
 {% endif %}
 
-{% if rhel10stig_600310 %}
+{% if rhel10stig_600310 and rhel10stig_disruption_high %}
 # STIG RHEL-10-600310 | RHEL 10 must enforce password complexity by requiring that at least one numeric character be used.
 dcredit = {{ rhel10stig_pwquality_dcredit }}
+{% else %}
+{{ rhel10stig_pwquality_managed_content | default('') | split('\n') | select('match', '^[ \t]*dcredit[ \t]*=') | join('\n') }}
 {% endif %}
 
 {% if rhel10stig_600320 %}

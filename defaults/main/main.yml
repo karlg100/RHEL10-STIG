@@ -732,6 +732,8 @@ rhel10stig_pam_rounds: '100000'
 # pwquality.conf settings. Negative credits require at least that many characters of the class,
 # dcredit digits, lcredit lower case, ocredit special, ucredit upper case.
 rhel10stig_pwquality_dcredit: -1
+# Negative credit values retain stricter existing requirements for the corresponding class.
+# Nonnegative values explicitly override the class minimum and are not STIG compliant.
 rhel10stig_pwquality_lcredit: -1
 rhel10stig_pwquality_ocredit: -1
 rhel10stig_pwquality_ucredit: -1

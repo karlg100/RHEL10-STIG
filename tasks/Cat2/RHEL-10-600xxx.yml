@@ -446,6 +446,23 @@
     line: "PASS_MIN_DAYS {{ rhel10stig_pass_min_days }}"
     backrefs: true
 
+- name: "MEDIUM | AUDIT | Preserve existing password character-class requirements"
+  when: >-
+    rhel10stig_600220 or rhel10stig_600230 or rhel10stig_600240 or rhel10stig_600250 or
+    rhel10stig_600260 or rhel10stig_600280 or rhel10stig_600290 or rhel10stig_600300 or
+    rhel10stig_600310 or rhel10stig_600320 or rhel10stig_600405 or rhel10stig_600485
+  tags:
+    - always
+    - RHEL-10-600230
+    - RHEL-10-600240
+    - RHEL-10-600250
+    - RHEL-10-600310
+    - CAT2
+    - CCI-004066
+    - login
+    - users
+  ansible.builtin.import_tasks: pwquality_credit_discovery.yml
+
 - name: "MEDIUM | RHEL-10-600220 | PATCH | RHEL 10 must enforce that passwords be created with a minimum of 15 characters."
   when: rhel10stig_600220
   tags:
@@ -489,22 +506,11 @@
     - NIST800-53R4_IA-5
     - login
     - users
-  block:
-    - name: "MEDIUM | RHEL-10-600230 | PATCH | RHEL 10 must enforce password complexity by requiring at least one special character to be used."
-      ansible.builtin.file:
-        path: /etc/security/pwquality.conf.d
-        state: directory
-        mode: 'o-rwx'
-        owner: root
-        group: root
-
-    - name: "MEDIUM | RHEL-10-600230 | PATCH | RHEL 10 must enforce password complexity by requiring at least one special character to be used."
-      ansible.builtin.template:
-        src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
-        dest: /etc/security/pwquality.conf.d/stig_passwd.conf
-        mode: 'o-rwx'
-        owner: root
-        group: root
+  ansible.builtin.import_tasks: pwquality_credit.yml
+  vars:
+    rhel10stig_pwquality_credit_name: ocredit
+    rhel10stig_pwquality_credit_value: "{{ rhel10stig_pwquality_ocredit }}"
+    rhel10stig_pwquality_credit_control: RHEL-10-600230
 
 - name: "MEDIUM | RHEL-10-600240 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one lowercase character be used."
   when:
@@ -520,22 +526,11 @@
     - NIST800-53R4_IA-5
     - login
     - users
-  block:
-    - name: "MEDIUM | RHEL-10-600240 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one lowercase character be used."
-      ansible.builtin.file:
-        path: /etc/security/pwquality.conf.d
-        state: directory
-        mode: 'o-rwx'
-        owner: root
-        group: root
-
-    - name: "MEDIUM | RHEL-10-600240 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one lowercase character be used."
-      ansible.builtin.template:
-        src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
-        dest: /etc/security/pwquality.conf.d/stig_passwd.conf
-        mode: 'o-rwx'
-        owner: root
-        group: root
+  ansible.builtin.import_tasks: pwquality_credit.yml
+  vars:
+    rhel10stig_pwquality_credit_name: lcredit
+    rhel10stig_pwquality_credit_value: "{{ rhel10stig_pwquality_lcredit }}"
+    rhel10stig_pwquality_credit_control: RHEL-10-600240
 
 - name: "MEDIUM | RHEL-10-600250 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one uppercase character be used."
   when:
@@ -551,22 +546,11 @@
     - NIST800-53R4_IA-5
     - login
     - users
-  block:
-    - name: "MEDIUM | RHEL-10-600250 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one uppercase character be used."
-      ansible.builtin.file:
-        path: /etc/security/pwquality.conf.d
-        state: directory
-        mode: 'o-rwx'
-        owner: root
-        group: root
-
-    - name: "MEDIUM | RHEL-10-600250 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one uppercase character be used."
-      ansible.builtin.template:
-        src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
-        dest: /etc/security/pwquality.conf.d/stig_passwd.conf
-        mode: 'o-rwx'
-        owner: root
-        group: root
+  ansible.builtin.import_tasks: pwquality_credit.yml
+  vars:
+    rhel10stig_pwquality_credit_name: ucredit
+    rhel10stig_pwquality_credit_value: "{{ rhel10stig_pwquality_ucredit }}"
+    rhel10stig_pwquality_credit_control: RHEL-10-600250
 
 - name: "MEDIUM | RHEL-10-600260 | PATCH | RHEL 10 must require the change of at least eight characters when passwords are changed."
   when:
@@ -751,22 +735,11 @@
     - NIST800-53R4_IA-5
     - login
     - users
-  block:
-    - name: "MEDIUM | RHEL-10-600310 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one numeric character be used."
-      ansible.builtin.file:
-        path: /etc/security/pwquality.conf.d
-        state: directory
-        mode: 'o-rwx'
-        owner: root
-        group: root
-
-    - name: "MEDIUM | RHEL-10-600310 | PATCH | RHEL 10 must enforce password complexity by requiring that at least one numeric character be used."
-      ansible.builtin.template:
-        src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
-        dest: /etc/security/pwquality.conf.d/stig_passwd.conf
-        mode: 'o-rwx'
-        owner: root
-        group: root
+  ansible.builtin.import_tasks: pwquality_credit.yml
+  vars:
+    rhel10stig_pwquality_credit_name: dcredit
+    rhel10stig_pwquality_credit_value: "{{ rhel10stig_pwquality_dcredit }}"
+    rhel10stig_pwquality_credit_control: RHEL-10-600310
 
 - name: "MEDIUM | RHEL-10-600320 | PATCH | RHEL 10 must prevent the use of dictionary words for passwords."
   when:

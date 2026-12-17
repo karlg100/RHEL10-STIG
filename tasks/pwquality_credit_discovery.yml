@@ -1,0 +1,36 @@
+---
+
+# Capture all existing credit settings before any shared-template writer runs.
+- name: "MEDIUM | AUDIT | Read main password quality file metadata"
+  ansible.builtin.stat:
+    path: /etc/security/pwquality.conf
+    follow: true
+  register: rhel10stig_pwquality_credit_main
+
+- name: "MEDIUM | AUDIT | Read password quality snippet directory metadata"
+  ansible.builtin.stat:
+    path: /etc/security/pwquality.conf.d
+    follow: true
+  register: rhel10stig_pwquality_credit_directory
+
+- name: "MEDIUM | AUDIT | Find password quality snippets"
+  when: rhel10stig_pwquality_credit_directory.stat.isdir | default(false)
+  ansible.builtin.find:
+    paths: /etc/security/pwquality.conf.d
+    patterns: '*.conf'
+    file_type: any
+    follow: true
+  register: rhel10stig_pwquality_credit_snippets
+
+- name: "MEDIUM | AUDIT | Read existing character-class requirements"
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: "{{ (['/etc/security/pwquality.conf'] if rhel10stig_pwquality_credit_main.stat.exists else []) + (rhel10stig_pwquality_credit_snippets.files | default([]) | map(attribute='path') | list) }}"
+  register: rhel10stig_pwquality_credit_configuration
+
+- name: "MEDIUM | AUDIT | Preserve existing managed credit assignments for disabled controls"
+  ansible.builtin.set_fact:
+    rhel10stig_pwquality_managed_content: >-
+      {{ rhel10stig_pwquality_credit_configuration.results |
+         selectattr('source', 'equalto', '/etc/security/pwquality.conf.d/stig_passwd.conf') |
+         map(attribute='content') | first | default('') | b64decode }}

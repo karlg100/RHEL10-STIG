@@ -1,0 +1,48 @@
+---
+
+- name: "MEDIUM | PATCH | Create the password quality snippet directory | {{ rhel10stig_pwquality_credit_control }}"
+  ansible.builtin.file:
+    path: /etc/security/pwquality.conf.d
+    state: directory
+    mode: 'o-rwx'
+    owner: root
+    group: root
+
+- name: "MEDIUM | AUDIT | Initialize configured character-class requirement | {{ rhel10stig_pwquality_credit_control }}"
+  ansible.builtin.set_fact:
+    rhel10stig_pwquality_credit_effective: "{{ rhel10stig_pwquality_credit_value }}"
+
+- name: "MEDIUM | AUDIT | Preserve stricter existing character-class requirements | {{ rhel10stig_pwquality_credit_control }}"
+  when: rhel10stig_pwquality_credit_value | int < 0
+  ansible.builtin.set_fact:
+    rhel10stig_pwquality_credit_effective: >-
+      {{ ([rhel10stig_pwquality_credit_effective | int] +
+          (item.content | b64decode | regex_findall('(?m)^[ \t]*' ~ rhel10stig_pwquality_credit_name ~ '[ \t]*=[ \t]*(-[0-9]+)[ \t]*(?:#.*)?\r?$') | map('int') | list)) | min }}
+  loop: "{{ rhel10stig_pwquality_credit_configuration.results }}"
+  loop_control:
+    label: "{{ item.source }}"
+
+# libpwquality reads the main file after every snippet, including the managed template.
+# Keep one authoritative main-file assignment so later snippets cannot undo this control.
+- name: "MEDIUM | PATCH | Comment earlier duplicate character-class assignments | {{ rhel10stig_pwquality_credit_control }}"
+  when: rhel10stig_pwquality_credit_main.stat.exists
+  ansible.builtin.replace:
+    path: /etc/security/pwquality.conf
+    regexp: '(?m)^([ \t]*{{ rhel10stig_pwquality_credit_name }}[ \t]*=.*)\n(?=[\s\S]*^[ \t]*{{ rhel10stig_pwquality_credit_name }}[ \t]*=)'
+    replace: '# Superseded {{ rhel10stig_pwquality_credit_name }} assignment: \1\n'
+
+- name: "MEDIUM | PATCH | Enforce the effective character-class requirement | {{ rhel10stig_pwquality_credit_control }}"
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwquality.conf
+    regexp: '^[ \t]*{{ rhel10stig_pwquality_credit_name }}[ \t]*='
+    line: "{{ rhel10stig_pwquality_credit_name }} = {{ rhel10stig_pwquality_credit_effective }}"
+    create: true
+    mode: "{{ rhel10stig_pwquality_credit_main.stat.mode | default('0644') }}"
+
+- name: "MEDIUM | PATCH | Write the managed password quality snippet | {{ rhel10stig_pwquality_credit_control }}"
+  ansible.builtin.template:
+    src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
+    dest: /etc/security/pwquality.conf.d/stig_passwd.conf
+    mode: 'o-rwx'
+    owner: root
+    group: root
