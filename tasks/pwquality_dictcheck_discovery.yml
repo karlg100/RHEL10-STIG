@@ -1,0 +1,13 @@
+---
+
+- name: "MEDIUM | RHEL-10-600320 | AUDIT | Check the existing managed password-quality snippet"
+  ansible.builtin.stat:
+    path: /etc/security/pwquality.conf.d/stig_passwd.conf
+    follow: true
+  register: rhel10stig_pwquality_dictcheck_managed
+
+- name: "MEDIUM | RHEL-10-600320 | AUDIT | Retain the existing managed dictionary-checking setting"
+  when: rhel10stig_pwquality_dictcheck_managed.stat.exists
+  ansible.builtin.slurp:
+    src: /etc/security/pwquality.conf.d/stig_passwd.conf
+  register: rhel10stig_pwquality_dictcheck_configuration

@@ -446,6 +446,18 @@
     line: "PASS_MIN_DAYS {{ rhel10stig_pass_min_days }}"
     backrefs: true
 
+# Capture before any control can rewrite the shared password-quality template.
+- name: "MEDIUM | RHEL-10-600320 | AUDIT | Read the managed dictionary-checking setting"
+  when:
+    - rhel10stig_600220 or rhel10stig_600230 or rhel10stig_600240 or rhel10stig_600250 or
+      rhel10stig_600260 or rhel10stig_600280 or rhel10stig_600290 or rhel10stig_600300 or
+      rhel10stig_600310 or rhel10stig_600320 or rhel10stig_600405 or rhel10stig_600485
+  tags:
+    - always
+    - RHEL-10-600320
+  ansible.builtin.import_tasks:
+    file: pwquality_dictcheck_discovery.yml
+
 - name: "MEDIUM | RHEL-10-600220 | PATCH | RHEL 10 must enforce that passwords be created with a minimum of 15 characters."
   when: rhel10stig_600220
   tags:
@@ -782,22 +794,8 @@
     - NIST800-53R4_IA-5
     - login
     - users
-  block:
-    - name: "MEDIUM | RHEL-10-600320 | PATCH | RHEL 10 must prevent the use of dictionary words for passwords."
-      ansible.builtin.file:
-        path: /etc/security/pwquality.conf.d
-        state: directory
-        mode: 'o-rwx'
-        owner: root
-        group: root
-
-    - name: "MEDIUM | RHEL-10-600320 | PATCH | RHEL 10 must prevent the use of dictionary words for passwords."
-      ansible.builtin.template:
-        src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
-        dest: /etc/security/pwquality.conf.d/stig_passwd.conf
-        mode: 'o-rwx'
-        owner: root
-        group: root
+  ansible.builtin.import_tasks:
+    file: pwquality_dictcheck.yml
 
 - name: "MEDIUM | RHEL-10-600400 | AUDIT | RHEL 10 must allow only the root account to have unrestricted access to the system."
   when:

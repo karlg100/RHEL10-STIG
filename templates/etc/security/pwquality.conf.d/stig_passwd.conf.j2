@@ -45,9 +45,13 @@ minclass = {{ rhel10stig_pwquality_minclass }}
 dcredit = {{ rhel10stig_pwquality_dcredit }}
 {% endif %}
 
-{% if rhel10stig_600320 %}
+{% if rhel10stig_600320 and rhel10stig_disruption_high %}
 # STIG RHEL-10-600320 | RHEL 10 must prevent the use of dictionary words for passwords.
 dictcheck = {{ rhel10stig_pwquality_dictcheck }}
+{% else %}
+{% for setting in (rhel10stig_pwquality_dictcheck_configuration.content | default('') | b64decode | regex_findall('(?m)^[ \t]*dictcheck[ \t]*=[^\r\n]*')) %}
+{{ setting }}
+{% endfor %}
 {% endif %}
 
 {% if rhel10stig_600405 %}
