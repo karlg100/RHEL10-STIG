@@ -1,0 +1,55 @@
+---
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Check the main password-quality configuration"
+  ansible.builtin.stat:
+    path: /etc/security/pwquality.conf
+    follow: true
+  register: rhel10stig_pwquality_difok_main
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Check the password-quality snippet directory"
+  ansible.builtin.stat:
+    path: /etc/security/pwquality.conf.d
+  register: rhel10stig_pwquality_difok_directory
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Find existing password-quality snippets"
+  when: rhel10stig_pwquality_difok_directory.stat.exists
+  ansible.builtin.find:
+    paths: /etc/security/pwquality.conf.d
+    patterns: '*.conf'
+    file_type: any
+    follow: true
+  register: rhel10stig_pwquality_difok_snippets
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Read existing password-quality requirements"
+  ansible.builtin.slurp:
+    src: "{{ item }}"
+  loop: >-
+    {{ (['/etc/security/pwquality.conf'] if rhel10stig_pwquality_difok_main.stat.exists else []) +
+       (rhel10stig_pwquality_difok_snippets.files | default([]) | rejectattr('isdir') | map(attribute='path') | list) }}
+  register: rhel10stig_pwquality_difok_configuration
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Initialize the existing changed-character requirement"
+  ansible.builtin.set_fact:
+    rhel10stig_pwquality_difok_existing: 0
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Retain stronger existing changed-character requirements"
+  ansible.builtin.set_fact:
+    rhel10stig_pwquality_difok_existing: >-
+      {{ ([rhel10stig_pwquality_difok_existing] +
+          (item.content | b64decode | regex_findall('(?m)^[ \t]*difok[ \t]*=[ \t]*[+]?([0-9]+)[ \t]*(?:#.*)?\r?$') | map('int') | select('lt', 2147483647) | list)) | max }}
+  loop: "{{ rhel10stig_pwquality_difok_configuration.results }}"
+  loop_control:
+    label: "{{ item.source }}"
+
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Validate the configured changed-character requirement"
+  when:
+    - rhel10stig_600260
+    - rhel10stig_disruption_high
+  ansible.builtin.assert:
+    that:
+      - rhel10stig_pwquality_difok is integer or
+        (rhel10stig_pwquality_difok is string and
+        rhel10stig_pwquality_difok is match('^[ \t]*[+-]?[0-9]+[ \t]*$'))
+      - rhel10stig_pwquality_difok | int > -2147483648
+      - rhel10stig_pwquality_difok | int < 2147483647
+    fail_msg: rhel10stig_pwquality_difok must be an integer or decimal integer string within the native parser bounds.

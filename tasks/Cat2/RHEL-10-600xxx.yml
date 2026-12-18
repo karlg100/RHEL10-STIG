@@ -446,6 +446,18 @@
     line: "PASS_MIN_DAYS {{ rhel10stig_pass_min_days }}"
     backrefs: true
 
+# Capture existing policy before any shared-template writer can replace it.
+- name: "MEDIUM | RHEL-10-600260 | AUDIT | Read existing changed-character requirements"
+  when:
+    - rhel10stig_600220 or rhel10stig_600230 or rhel10stig_600240 or rhel10stig_600250 or
+      rhel10stig_600260 or rhel10stig_600280 or rhel10stig_600290 or rhel10stig_600300 or
+      rhel10stig_600310 or rhel10stig_600320 or rhel10stig_600405 or rhel10stig_600485
+  tags:
+    - always
+    - RHEL-10-600260
+  ansible.builtin.import_tasks:
+    file: pwquality_difok_discovery.yml
+
 - name: "MEDIUM | RHEL-10-600220 | PATCH | RHEL 10 must enforce that passwords be created with a minimum of 15 characters."
   when: rhel10stig_600220
   tags:
@@ -582,22 +594,8 @@
     - NIST800-53R4_IA-5
     - login
     - users
-  block:
-    - name: "MEDIUM | RHEL-10-600260 | PATCH | RHEL 10 must require the change of at least eight characters when passwords are changed."
-      ansible.builtin.file:
-        path: /etc/security/pwquality.conf.d
-        state: directory
-        mode: 'o-rwx'
-        owner: root
-        group: root
-
-    - name: "MEDIUM | RHEL-10-600260 | PATCH | RHEL 10 must require the change of at least eight characters when passwords are changed."
-      ansible.builtin.template:
-        src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
-        dest: /etc/security/pwquality.conf.d/stig_passwd.conf
-        mode: 'o-rwx'
-        owner: root
-        group: root
+  ansible.builtin.import_tasks:
+    file: pwquality_difok.yml
 
 - name: "MEDIUM | RHEL-10-600270 | PATCH | RHEL 10 must enforce that passwords have a 24 hours/1 day minimum lifetime restriction in /etc/shadow."
   when: rhel10stig_600270

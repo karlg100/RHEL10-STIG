@@ -740,7 +740,9 @@ rhel10stig_pwquality_ucredit: -1
 rhel10stig_pwquality_dictcheck: 1
 
 # difok, characters that must differ from the old password. 8 or more.
-rhel10stig_pwquality_difok: 8
+# The role default retains stricter existing configuration. An explicitly supplied
+# native variable takes precedence, including an intentional zero exception.
+rhel10stig_pwquality_difok: "{{ [8, rhel10stig_pwquality_difok_existing | default(0)] | max }}"
 
 # maxclassrepeat, longest run of characters of the same class. 4 or less.
 rhel10stig_pwquality_maxclassrepeat: 4

@@ -1,0 +1,33 @@
+---
+
+- name: "MEDIUM | RHEL-10-600260 | PATCH | Create the password-quality snippet directory"
+  ansible.builtin.file:
+    path: /etc/security/pwquality.conf.d
+    state: directory
+    mode: 'o-rwx'
+    owner: root
+    group: root
+
+# The main configuration is read after every snippet by libpwquality.
+- name: "MEDIUM | RHEL-10-600260 | PATCH | Comment earlier duplicate changed-character assignments"
+  when: rhel10stig_pwquality_difok_main.stat.exists
+  ansible.builtin.replace:
+    path: /etc/security/pwquality.conf
+    regexp: '(?m)^([ \t]*difok[ \t]*=[^\r\n]*)\r?\n(?=[\s\S]*^[ \t]*difok[ \t]*=)'
+    replace: '# Superseded difok assignment: \1\n'
+
+- name: "MEDIUM | RHEL-10-600260 | PATCH | Set the effective changed-character requirement"
+  ansible.builtin.lineinfile:
+    path: /etc/security/pwquality.conf
+    regexp: '^[ \t]*difok[ \t]*='
+    line: "difok = {{ rhel10stig_pwquality_difok }}"
+    create: true
+    mode: "{{ rhel10stig_pwquality_difok_main.stat.mode | default('0644') }}"
+
+- name: "MEDIUM | RHEL-10-600260 | PATCH | Write the managed password-quality snippet"
+  ansible.builtin.template:
+    src: etc/security/pwquality.conf.d/stig_passwd.conf.j2
+    dest: /etc/security/pwquality.conf.d/stig_passwd.conf
+    mode: 'o-rwx'
+    owner: root
+    group: root
